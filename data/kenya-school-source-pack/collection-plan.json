@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "purpose": "Local source acquisition and cataloguing only. Future ingestion is explicitly out of scope.",
+  "prohibited_operations": ["text extraction", "chunking", "embeddings", "database writes", "vector/RAG writes", "AI API calls", "exam generation", "environment changes", "deployment"],
+  "sources": [
+    {"system":"CBC","level":"Grade 1-3","subject":"All","title":"Lower Primary Curriculum Designs","publisher":"KICD","kind":"CURRICULUM_DESIGN","source_page":"https://kicd.ac.ke/cbc-materials/curriculum-designs/lower-primary-designs/","direct_resource_url":null,"rights_status":"OFFICIAL_REFERENCE","intended_later_use":"topic mapping"},
+    {"system":"CBC","level":"Grade 4","subject":"All","title":"Grade Four Curriculum Designs","publisher":"KICD","kind":"CURRICULUM_DESIGN","source_page":"https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-four-designs/","direct_resource_url":null,"rights_status":"OFFICIAL_REFERENCE","intended_later_use":"topic mapping"},
+    {"system":"CBC","level":"Grade 5","subject":"All","title":"Grade Five Curriculum Designs","publisher":"KICD","kind":"CURRICULUM_DESIGN","source_page":"https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-five-designs/","direct_resource_url":null,"rights_status":"OFFICIAL_REFERENCE","intended_later_use":"topic mapping"},
+    {"system":"CBC","level":"Grade 6","subject":"All","title":"Grade Six Curriculum Designs","publisher":"KICD","kind":"CURRICULUM_DESIGN","source_page":"https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-six-designs/","direct_resource_url":null,"rights_status":"OFFICIAL_REFERENCE","intended_later_use":"topic mapping"},
+    {"system":"CBC","level":"Grade 7","subject":"All","title":"Grade Seven Curriculum Designs","publisher":"KICD","kind":"CURRICULUM_DESIGN","source_page":"https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-seven-designs/","direct_resource_url":null,"rights_status":"OFFICIAL_REFERENCE","intended_later_use":"topic mapping"},
+    {"system":"CBC","level":"Grade 8","subject":"All","title":"Grade Eight Curriculum Designs","publisher":"KICD","kind":"CURRICULUM_DESIGN","source_page":"https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-eight-designs/","direct_resource_url":null,"rights_status":"OFFICIAL_REFERENCE","intended_later_use":"topic mapping"},
+    {"system":"CBC","level":"Grade 9","subject":"All","title":"Grade Nine Curriculum Designs","publisher":"KICD","kind":"CURRICULUM_DESIGN","source_page":"https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-nine-designs/","direct_resource_url":null,"rights_status":"OFFICIAL_REFERENCE","intended_later_use":"topic mapping"},
+    {"system":"CBC","level":"Grade 1-9","subject":"All","title":"Approved CBC Course Materials","publisher":"KICD","kind":"APPROVED_LIST","source_page":"https://kicd.ac.ke/cbc-materials/approved-cbc-course-materials/","direct_resource_url":null,"rights_status":"OFFICIAL_REFERENCE","intended_later_use":"title and approval verification"},
+    {"system":"KCSE","level":"Form 1-4","subject":"All","title":"Approved Secondary Course Materials (Orange Book)","publisher":"KICD","kind":"APPROVED_LIST","source_page":"https://kicd.ac.ke/cbc-materials/approved-cbc-course-materials/","direct_resource_url":"https://kicd.ac.ke/wp-content/uploads/2025/07/Orange-book-secondary-2017.pdf","rights_status":"OFFICIAL_REFERENCE","intended_later_use":"title and approval verification"},
+    {"system":"ASSESSMENT_FORMATS","level":"KPSEA Grade 6","subject":"All","title":"2026 KPSEA Timetable, Instructions and Guidelines","publisher":"KNEC","kind":"ASSESSMENT_REFERENCE","source_page":"https://www.knec.ac.ke/2026-kpsea-timetable/","direct_resource_url":"https://www.knec.ac.ke/wp-content/uploads/2026/02/2026-KPSEA-TIMETABLE.pdf","rights_status":"OFFICIAL_REFERENCE","intended_later_use":"assessment format reference"},
+    {"system":"ASSESSMENT_FORMATS","level":"KJSEA Grade 9","subject":"All","title":"KJSEA Regulations","publisher":"KNEC","kind":"ASSESSMENT_REFERENCE","source_page":"https://www.knec.ac.ke/kjsea-regulations/","direct_resource_url":"https://www.knec.ac.ke/wp-content/uploads/2026/02/KJSEA-REGULATIONS.pdf","rights_status":"OFFICIAL_REFERENCE","intended_later_use":"assessment format reference"},
+    {"system":"ASSESSMENT_FORMATS","level":"KJSEA Grade 9","subject":"All","title":"2026 KJSEA Timetable and Instructions","publisher":"KNEC","kind":"ASSESSMENT_REFERENCE","source_page":"https://www.knec.ac.ke/2026-kjsea-timetable/","direct_resource_url":"https://www.knec.ac.ke/wp-content/uploads/2026/02/2026-KJSEA-TIMETABLE.pdf","rights_status":"OFFICIAL_REFERENCE","intended_later_use":"assessment format reference"},
+    {"system":"ASSESSMENT_FORMATS","level":"KJSEA Grade 9","subject":"Projects","title":"Guidelines and Schedule for Grade 9 KJSEA Projects","publisher":"KNEC","kind":"ASSESSMENT_REFERENCE","source_page":"https://www.knec.ac.ke/guidelines-and-schedule-for-grade-9-kjsea-projects/","direct_resource_url":null,"rights_status":"OFFICIAL_REFERENCE","intended_later_use":"project guidance reference"},
+    {"system":"ASSESSMENT_FORMATS","level":"CBC Grades 3, 4, 5, 7, 8","subject":"All","title":"CBC School-Based Assessment Guidance","publisher":"KNEC","kind":"ASSESSMENT_REFERENCE","source_page":"https://www.knec.ac.ke/timetables/","direct_resource_url":null,"rights_status":"OFFICIAL_REFERENCE","intended_later_use":"SBA format reference"},
+    {"system":"ASSESSMENT_FORMATS","level":"KCSE Form 1-4","subject":"All","title":"KCSE Regulations and Paper Formats","publisher":"KNEC","kind":"ASSESSMENT_REFERENCE","source_page":"https://www.knec.ac.ke/timetables/","direct_resource_url":"https://www.knec.ac.ke/wp-content/uploads/2026/01/KCSE_Regulations_2024.pdf","rights_status":"OFFICIAL_REFERENCE","intended_later_use":"assessment format reference"},
+    {"system":"ASSESSMENT_FORMATS","level":"KCSE Form 1-4","subject":"All","title":"2026 KCSE Timetable, Instructions and Guidelines","publisher":"KNEC","kind":"ASSESSMENT_REFERENCE","source_page":"https://www.knec.ac.ke/2026-kcse-timetable/","direct_resource_url":"https://www.knec.ac.ke/wp-content/uploads/2026/02/2026-KCSE-Timetable.pdf","rights_status":"OFFICIAL_REFERENCE","intended_later_use":"assessment format reference"},
+    {"system":"ASSESSMENT_FORMATS","level":"KCSE Form 1-4","subject":"Practical and Project Subjects","title":"2026 KCSE Group 4 and 5 Conduct Guidance","publisher":"KNEC","kind":"ASSESSMENT_REFERENCE","source_page":"https://www.knec.ac.ke/guidelineson-conduct-of-2026-kcse-group-4-5-subjects/","direct_resource_url":null,"rights_status":"OFFICIAL_REFERENCE","intended_later_use":"practical and project format reference"}
+  ],
+  "kenya_education_cloud_student_book_discovery": {
+    "status": "ONLY_RUN_WITH_COLLECT_SWITCH_AFTER_APPROVAL",
+    "allowed_hosts": ["lms.kec.ac.ke", "epubs.kec.ac.ke"],
+    "permitted_resource_labels": ["learner book", "pupil book", "student book", "coursebook", "course book", "textbook"],
+    "excluded_resource_labels": ["teacher guide", "teacher manual", "facilitator", "tusome", "story reader", "novel", "audio", "video", "interactive lesson", "carbon literacy", "health literacy", "financial literacy", "special needs", "SNE"],
+    "target_levels": ["Grade 1","Grade 2","Grade 3","Grade 4","Grade 5","Grade 6","Grade 7","Grade 8","Grade 9","Form 1","Form 2","Form 3","Form 4"],
+    "seeds": [
+      {"level":"Grade 1","source_page":"https://lms.kec.ac.ke/course/index.php?categoryid=74"},
+      {"level":"Grade 2","source_page":"https://lms.kec.ac.ke/course/index.php?categoryid=80"},
+      {"level":"Grade 3","source_page":"https://lms.kec.ac.ke/course/index.php?categoryid=90"},
+      {"level":"Grade 4","source_page":"https://lms.kec.ac.ke/course/index.php?categoryid=92"},
+      {"level":"Grade 5","source_page":"https://lms.kec.ac.ke/course/index.php?categoryid=94"},
+      {"level":"Grade 6","source_page":"https://lms.kec.ac.ke/course/index.php?categoryid=151"},
+      {"level":"Grade 7","source_page":"https://lms.kec.ac.ke/course/index.php?categoryid=102"},
+      {"level":"Grade 8","source_page":"https://lms.kec.ac.ke/course/index.php?categoryid=107"},
+      {"level":"Grade 9","source_page":"https://lms.kec.ac.ke/course/index.php?categoryid=67"},
+      {"level":"Form 1","source_page":"https://lms.kec.ac.ke/course/index.php?categoryid=113"},
+      {"level":"Form 2","source_page":"https://lms.kec.ac.ke/course/index.php?categoryid=114"},
+      {"level":"Form 3","source_page":"https://lms.kec.ac.ke/course/index.php?categoryid=115"},
+      {"level":"Form 4","source_page":"https://lms.kec.ac.ke/course/index.php?categoryid=116"}
+    ],
+    "rights_status":"PUBLICLY_ACCESSIBLE_RIGHTS_REVIEW_BEFORE_RAG",
+    "intended_later_use":"manual rights review and possible authorised textbook grounding"
+  }
+}

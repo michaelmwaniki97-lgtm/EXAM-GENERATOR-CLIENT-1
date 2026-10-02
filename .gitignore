@@ -1,0 +1,71 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# Local development artifacts
+.claude/
+tmp/
+_wait2.cjs
+
+# Generated/local files
+__pycache__/
+*.py[cod]
+supabase/.temp/
+
+# Kenya source collection is intentionally local-only; version only its plan,
+# README, and collector script. Downloaded source documents and catalogues
+# require separate content and rights review before any future ingestion.
+/data/kenya-school-source-pack/downloads/
+/data/kenya-school-source-pack/manifests/
+/data/kenya-school-source-pack/sources.csv
+/data/kenya-school-source-pack/sources.json
+
+# Privileged auth migration exports (contain password hashes)
+*.auth-export.jsonl
+
+# Self-hosted deployment secrets/config copies
+deploy/selfhosted.env
+deploy/secrets/*
+!deploy/secrets/*.example
+*.dump
+*.bak
+*.backup
