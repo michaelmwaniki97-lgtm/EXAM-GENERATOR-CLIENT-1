@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Exam Generator",
-  description: "AI-generated CBC exams for Kenyan teachers",
+  title: "Client1 | Assessment workspace",
+  description: "Textbook-grounded assessments shaped by what Kenyan teachers actually taught.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

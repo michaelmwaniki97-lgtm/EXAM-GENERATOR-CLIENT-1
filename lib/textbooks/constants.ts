@@ -1,7 +1,7 @@
 export const TEXTBOOK_BUCKET = "textbooks";
-export const MAX_PDF_BYTES = 12 * 1024 * 1024;
+export const MAX_PDF_BYTES = 64 * 1024 * 1024;
 export const MAX_EXTRACTED_CHARACTERS = 1_200_000;
-export const MAX_DOCUMENT_CHUNKS = 800;
+export const MAX_DOCUMENT_CHUNKS = 2_000;
 export const CHUNK_TARGET_CHARACTERS = 1_600;
 export const CHUNK_OVERLAP_CHARACTERS = 200;
 export const EMBEDDING_BATCH_SIZE = 24;

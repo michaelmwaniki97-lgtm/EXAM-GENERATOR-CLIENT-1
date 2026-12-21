@@ -17,6 +17,7 @@ export type RecentExamQuestionHistory = {
 };
 
 export type TeacherExamListItem = RecentTeacherExam & {
+  paper_title?: string | null;
   marks: number;
   duration: number;
   difficulty: string;
@@ -49,7 +50,7 @@ export type TeacherExamPaymentMetadata = {
 };
 
 export type AuthorizedExamDocumentRow = {
-  id: string;
+  id: string; teacher_id: string;
   exam_type: string;
   marks: number;
   duration: number;

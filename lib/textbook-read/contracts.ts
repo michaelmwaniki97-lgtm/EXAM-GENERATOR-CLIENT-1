@@ -19,6 +19,7 @@ export type AdminTextbookDocument = {
   page_count: number | null;
   chunk_count: number | null;
   source_type: "school_supplied" | "publisher_authorized" | "oer" | "other_authorized";
+  client1_authorized: boolean;
   created_at: string;
 };
 

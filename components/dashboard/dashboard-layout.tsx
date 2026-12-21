@@ -8,10 +8,13 @@ import {
   GraduationCap,
   LayoutDashboard,
   Library,
+  Bell,
+  CircleHelp,
   LogOut,
   Menu,
   PlusCircle,
   Receipt,
+  ScanLine,
   Settings,
   User,
   Users,
@@ -19,6 +22,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { WorkspaceSearch } from "@/components/teacher-workspace/workspace-search";
+import type { TeacherPreferences } from "@/lib/teacher-workspace/repository";
+import { TeacherShell } from "./teacher-shell";
 
 const ICONS = {
   "layout-dashboard": LayoutDashboard,
@@ -31,6 +37,9 @@ const ICONS = {
   "graduation-cap": GraduationCap,
   library: Library,
   settings: Settings,
+  bell: Bell,
+  help: CircleHelp,
+  scan: ScanLine,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;
@@ -48,6 +57,8 @@ export function DashboardLayout({
   userSubtitle,
   logoutAction,
   children,
+  teacherPreferences,
+  unreadNotifications = 0,
 }: {
   appName: string;
   navItems: NavItem[];
@@ -55,6 +66,8 @@ export function DashboardLayout({
   userSubtitle?: string;
   logoutAction: () => void | Promise<void>;
   children: ReactNode;
+  teacherPreferences?: TeacherPreferences;
+  unreadNotifications?: number;
 }) {
   const pathname = usePathname();
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
@@ -75,8 +88,12 @@ export function DashboardLayout({
     .join("")
     .toUpperCase();
 
+  if (pathname.startsWith("/teacher")) {
+    return <TeacherShell navItems={navItems} userName={userName} userSubtitle={userSubtitle} logoutAction={logoutAction} preferences={teacherPreferences} unreadNotifications={unreadNotifications}>{children}</TeacherShell>;
+  }
+
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen" data-theme={teacherPreferences?.theme} data-density={teacherPreferences?.density} data-text-size={teacherPreferences?.textSize}>
       {mobileNavigationOpen && (
         <button
           type="button"
@@ -145,7 +162,7 @@ export function DashboardLayout({
       </aside>
 
       <div className="flex min-h-screen min-w-0 flex-col md:pl-64 print:pl-0">
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur-sm print:hidden md:px-8">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-border bg-background px-4  print:hidden md:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
@@ -161,11 +178,12 @@ export function DashboardLayout({
           </div>
 
           <div className="flex min-w-0 items-center gap-3">
+            {teacherPreferences && <><WorkspaceSearch/><Link href="/teacher/notifications" aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ""}`} className="relative inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-border text-foreground/70 hover:text-foreground"><Bell size={18} aria-hidden="true"/>{unreadNotifications > 0 && <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-accent px-1 text-center text-[10px] font-bold text-white">{unreadNotifications > 9 ? "9+" : unreadNotifications}</span>}</Link></>}
             <div className="min-w-0 text-right leading-tight">
               <p className="hidden truncate text-sm font-semibold text-foreground sm:block">{userName}</p>
               {userSubtitle && <p className="hidden truncate text-xs font-normal text-foreground/65 sm:block">{userSubtitle}</p>}
             </div>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-sm font-semibold tracking-tight text-white">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-accent text-sm font-semibold tracking-tight text-white">
               {initials || "?"}
             </div>
           </div>

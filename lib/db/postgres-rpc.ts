@@ -55,7 +55,7 @@ export class PostgresTrustedRpcDatabase implements TrustedRpcDatabase {
     ));
   }
 
-  async persistGeneratedExam(input: { teacherId: string; reservationId: string; requestKey: string; subjectId: string; gradeId: string; examType: string; marks: number; duration: number; difficulty: string; term: string; year: number; examContent: unknown; markingContent: unknown }) {
+  async persistGeneratedExam(input: { teacherId: string; reservationId: string; requestKey: string; subjectId: string; gradeId: string; examType: string; marks: number; duration: number; difficulty: string; term: string; year: number; examContent: unknown; markingContent: unknown | null }) {
     return withTrustedTransaction(async (client) => String(scalar(await queryRows<{ result: string }>(client,
       "select public.persist_generated_exam_and_complete_ai_operation($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, $6::text, $7::integer, $8::integer, $9::text, $10::text, $11::integer, $12::jsonb, $13::jsonb) as result",
       [input.teacherId, input.reservationId, input.requestKey, input.subjectId, input.gradeId, input.examType, input.marks, input.duration, input.difficulty, input.term, input.year, input.examContent, input.markingContent]

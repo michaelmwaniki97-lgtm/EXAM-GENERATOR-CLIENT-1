@@ -28,6 +28,10 @@ import {
 } from "./types.ts";
 import { allowedStimulusTypes } from "../assessment/rich-content.ts";
 import { allowedMarkingModels } from "../assessment/marking-models.ts";
+import { validateAssessmentNodes, type AssessmentNode } from "../assessment/assessment-nodes.ts";
+import { isTeacherDefinedCbcComponent } from "../assessment/rules.ts";
+import { candidateChoiceInstruction, planUniformSectionChoice, summarizeCandidateChoice } from "../assessment/candidate-choice.ts";
+import { resolveQuestionHierarchy } from "../assessment/question-hierarchy.ts";
 
 const COGNITIVE_PERCENTAGES = {
   easy: { FOUNDATIONAL: 55, APPLICATION: 35, REASONING: 10 },
@@ -237,19 +241,26 @@ function buildSlotDrafts(
 
   groups.forEach((group, sectionIndex) => {
     const marks = sectionMarks[sectionIndex];
+    const sectionId = group.id ?? `section-${String(sectionIndex + 1).padStart(2, "0")}`;
+    const profileSection = input.assessmentProfile.sections.find((section) => section.id === sectionId);
+    const choiceRule = profileSection?.selectionRule;
+    const choice = choiceRule && choiceRule.kind !== "ALL_COMPULSORY" ? planUniformSectionChoice(choiceRule, marks, group.exactQuestionCount) : null;
+    if (choiceRule && choiceRule.kind !== "ALL_COMPULSORY" && !choice) throw new BlueprintBuildError([{ code: "INVALID_CANDIDATE_CHOICE", severity: "ERROR", message: `Section ${sectionId} has an incomplete or impossible candidate-choice contract.`, evidenceStatus: "SOURCE_REQUIRED" }]);
     const preferredMarks =
       sum(
         group.families.map(
           (family) => questionFamilyDefinition(family).preferredMarks
         )
       ) / group.families.length;
-    let slotCount = group.exactQuestionCount ?? Math.max(1, Math.round(marks / preferredMarks));
-    if (input.assessmentType.id === "quiz") slotCount = Math.min(slotCount, 6);
-    if (input.educationLevel === "Lower Primary") {
+    const partResults = group.itemParts?.map(parts => parts ? resolveQuestionHierarchy(parts) : null);
+    if (partResults?.some(result => result && result.errors.length)) throw new BlueprintBuildError([{ code: "INVALID_QUESTION_PARTS", severity: "ERROR", message: `Section ${sectionId} has invalid nested question structure.`, evidenceStatus: "SOURCE_REQUIRED" }]);
+    let slotCount = choice?.offeredCount ?? group.itemParts?.length ?? group.itemMarks?.length ?? group.exactQuestionCount ?? Math.max(1, Math.round(marks / preferredMarks));
+    if (!choice && !group.itemParts && !group.itemMarks && input.assessmentType.id === "quiz") slotCount = Math.min(slotCount, 6);
+    if (!choice && !group.itemParts && !group.itemMarks && input.educationLevel === "Lower Primary") {
       slotCount = Math.min(slotCount, 8);
     }
-    slotCount = Math.min(slotCount, marks);
-    const marksBySlot = allocateIntegerMarks(
+    if (!choice && !group.itemParts && !group.itemMarks) slotCount = Math.min(slotCount, marks);
+    const marksBySlot = partResults?.every(result => result !== null) ? partResults.map(result => result!.attainableMarks) : group.itemMarks ? [...group.itemMarks] : choice ? Array.from({ length: slotCount }, () => choice.marksPerQuestion) : allocateIntegerMarks(
       marks,
       Array.from({ length: slotCount }, () => 1)
     );
@@ -270,7 +281,7 @@ function buildSlotDrafts(
       if (input.educationLevel === "Lower Primary") {
         constraints.push("LOWER_PRIMARY_AGE_APPROPRIATE");
       }
-      if (input.component?.componentType === "PRACTICAL") {
+      if (input.component?.deliveryMode === "PRACTICAL") {
         constraints.push(
           "NO_DANGEROUS_OR_UNSUPPORTED_PROCEDURE",
           "PRACTICAL_SAFETY_REVIEW_REQUIRED"
@@ -281,12 +292,11 @@ function buildSlotDrafts(
         constraints.push("PRESERVE_OFFICIAL_PROFILE_STRUCTURE");
       }
 
-      const sectionId = group.id ?? `section-${String(sectionIndex + 1).padStart(2, "0")}`;
-
       drafts.push({
         id: `slot-${String(sectionIndex + 1).padStart(2, "0")}-${String(slotIndex + 1).padStart(2, "0")}`,
         sectionId,
         targetMarks: slotMarks,
+        ...(partResults?.[slotIndex] ? { printedMarks: partResults[slotIndex]!.printedMarks, partContract: [...group.itemParts![slotIndex]!] } : {}),
         questionFamily: family,
         questionFamilyLabel: familyDefinition.label,
         estimatedMinutes: Math.max(
@@ -303,6 +313,12 @@ function buildSlotDrafts(
           input.assessmentProfile.markingModelHint
         ),
         evidenceStatus: "APPLICATION_HEURISTIC",
+        assessmentProfileVersion: input.assessmentProfile.profileVersion,
+        componentId: input.assessmentProfile.componentId,
+        selectionRule: profileSection?.selectionRule ?? { kind: "ALL_COMPULSORY" },
+        response: profileSection?.response ?? { media: "unknown" },
+        resourceRequirement: profileSection?.resourceRequirement ?? { intent: "unknown", required: null },
+        markingRequirement: profileSection?.markingRequirement ?? { model: "unknown", required: null },
       });
     });
   });
@@ -316,7 +332,7 @@ function cognitiveTargets(
 ): { targets: CognitiveTarget[]; demands: CognitiveDemand[] } {
   const percentages = COGNITIVE_PERCENTAGES[input.difficulty];
   const targetMarks = allocateIntegerMarks(
-    input.totalMarks,
+    sum(drafts.map(draft => draft.targetMarks)),
     COGNITIVE_ORDER.map((demand) => percentages[demand])
   );
   const plannedMarks = COGNITIVE_ORDER.map(() => 0);
@@ -444,7 +460,14 @@ function buildEvidence(
     },
   ];
 
-  if (input.component) {
+  if (input.component && isTeacherDefinedCbcComponent(input.component)) {
+    evidence.unshift({
+      field: "componentIdentity",
+      status: "APPLICATION_HEURISTIC",
+      note: "Component identity comes from the canonical teacher-defined CBC catalogue; it is not an official national paper.",
+      sourceRef: null,
+    });
+  } else if (input.component) {
     evidence.unshift({
       field: "componentIdentityAndDuration",
       status: "OFFICIAL_CONSTRAINT",
@@ -496,10 +519,11 @@ export function buildExamBlueprint(input: BlueprintInput): ExamBlueprint {
   const sections: BlueprintSection[] = groups.map((group, index) => {
     const id = group.id ?? `section-${String(index + 1).padStart(2, "0")}`;
     const slots = questionSlots.filter((slot) => slot.sectionId === id);
+    const sectionPrintedMarks = sum(slots.map(slot => slot.printedMarks ?? slot.targetMarks));
     const sectionCognitive = aggregateCognitive(slots).map((target) => ({
       ...target,
       targetMarks: target.plannedMarks,
-      targetPercent: Math.round((target.plannedMarks / sectionMarks[index]) * 100),
+      targetPercent: Math.round((target.plannedMarks / sectionPrintedMarks) * 100),
     }));
     const sectionPercentResidual =
       100 - sum(sectionCognitive.map((target) => target.targetPercent));
@@ -508,6 +532,11 @@ export function buildExamBlueprint(input: BlueprintInput): ExamBlueprint {
     }
 
     const profileSection = input.assessmentProfile.sections.find((section) => section.id === id);
+    const selectionRule = profileSection?.selectionRule ?? { kind: "ALL_COMPULSORY" as const };
+    const choiceSummary = summarizeCandidateChoice(selectionRule, slots.map(slot => ({ id: slot.id, marks: slot.targetMarks })));
+    if (!choiceSummary || choiceSummary.attainableMarks !== sectionMarks[index]) throw new BlueprintBuildError([{ code: "INVALID_CANDIDATE_CHOICE", severity: "ERROR", message: `Section ${id} has inconsistent printed and attainable marks.`, evidenceStatus: "SOURCE_REQUIRED" }]);
+    const instruction = selectionRule.kind === "ALL_COMPULSORY" ? null : candidateChoiceInstruction(selectionRule, slots.map(slot => ({ id: slot.id, number: questionSlots.indexOf(slot) + 1 })));
+    if (selectionRule.kind !== "ALL_COMPULSORY" && !instruction) throw new BlueprintBuildError([{ code: "INVALID_CANDIDATE_CHOICE", severity: "ERROR", message: `Section ${id} has no valid candidate-facing choice instruction.`, evidenceStatus: "SOURCE_REQUIRED" }]);
     const markAuthority = input.assessmentProfile.ruleStatus === "OFFICIAL_VERIFIED" && profileSection?.marks !== null && profileSection?.marks !== undefined
       ? "OFFICIAL_EXACT" as const
       : "GENERATION_FLEXIBLE" as const;
@@ -516,8 +545,13 @@ export function buildExamBlueprint(input: BlueprintInput): ExamBlueprint {
       id,
       label: group.label,
       purpose: group.purpose,
-      instructions: [...(group.instructions ?? [])],
+      instructions: [
+        ...(group.instructions ?? []).filter(line => selectionRule.kind === "ALL_COMPULSORY" || line.trim().toLowerCase() !== "answer all questions in this section."),
+        ...(instruction ? [instruction] : []),
+      ],
       targetMarks: sectionMarks[index],
+      ...(sectionPrintedMarks !== sectionMarks[index] ? { printedMarks: sectionPrintedMarks } : {}),
+      ...(selectionRule.kind !== "ALL_COMPULSORY" ? { selectionRule } : {}),
       markAuthority,
       estimatedMinutes: sum(slots.map((slot) => slot.estimatedMinutes)),
       questionTypeTargets: aggregateQuestionTypes(slots),
@@ -532,9 +566,15 @@ export function buildExamBlueprint(input: BlueprintInput): ExamBlueprint {
     };
   });
 
-  const estimatedCompletionMinutes = sum(
-    questionSlots.map((slot) => slot.estimatedMinutes)
-  );
+  const printedTotal = sum(questionSlots.map(slot => slot.printedMarks ?? slot.targetMarks));
+  const estimatedCompletionMinutes = Math.round(sum(questionSlots.map((slot) => slot.estimatedMinutes)) * input.totalMarks / printedTotal);
+  const assessmentNodes: AssessmentNode[] = [
+    { id: `component:${input.assessmentProfile.componentId ?? input.assessmentProfile.profileId}`, parentId: null, kind: "component", order: 0, marks: { mode: "derived" } },
+    ...sections.map((section, index) => ({ id: `section:${section.id}`, parentId: `component:${input.assessmentProfile.componentId ?? input.assessmentProfile.profileId}`, kind: "section" as const, order: index + 1, marks: { mode: "derived" as const }, selectionRule: input.assessmentProfile.sections.find(item => item.id === section.id)?.selectionRule, evidenceRefs: [input.assessmentProfile.profileId] })),
+    ...questionSlots.map((slot, index) => ({ id: `slot:${slot.id}`, parentId: `section:${slot.sectionId}`, kind: "question" as const, order: index + 1, marks: { mode: "direct" as const, attainableMarks: slot.targetMarks }, questionFamily: slot.questionFamily, responseMedia: slot.response.media, selectionRule: slot.selectionRule, resourceIds: [], curriculumIds: slot.curriculumTargetIds, blueprintSlotId: slot.id, markingRequirement: slot.markingRequirement.model, evidenceRefs: [input.assessmentProfile.profileId] })),
+  ];
+  const nodeErrors = validateAssessmentNodes(assessmentNodes);
+  if (nodeErrors.length) throw new BlueprintBuildError(nodeErrors.map(message => ({ code: "ASSESSMENT_NODE_INVALID", severity: "ERROR", message, evidenceStatus: "APPLICATION_HEURISTIC" as const })));
   const fitStatus = timeFitStatus(
     estimatedCompletionMinutes,
     input.durationMinutes
@@ -561,8 +601,23 @@ export function buildExamBlueprint(input: BlueprintInput): ExamBlueprint {
       evidenceStatus: "APPLICATION_HEURISTIC",
     },
     component: input.component
-      ? {
+      ? isTeacherDefinedCbcComponent(input.component)
+        ? {
           id: input.component.id,
+          source: "teacher_defined",
+          category: input.component.category,
+          paperCode: null,
+          displayName: input.component.label,
+          componentType: input.component.deliveryMode,
+          verifiedDurationMinutes: null,
+          verificationStatus: "TEACHER_DEFINED",
+          sourceRef: null,
+          evidenceStatus: "APPLICATION_HEURISTIC",
+        }
+        : {
+          id: input.component.id,
+          source: "official_profile",
+          category: null,
           paperCode: input.component.paperCode,
           displayName: input.component.label,
           componentType: input.component.componentType,
@@ -573,9 +628,11 @@ export function buildExamBlueprint(input: BlueprintInput): ExamBlueprint {
         }
       : null,
     totalMarks: input.totalMarks,
+    ...(printedTotal !== input.totalMarks ? { printedMarks: printedTotal } : {}),
     durationMinutes: input.durationMinutes,
     difficulty: input.difficulty,
     profileId: profile.id,
+    profileVersion: input.assessmentProfile.profileVersion,
     assessmentProfile: input.assessmentProfile,
     curriculumScope: {
       selectedCount: curriculum.length,
@@ -583,10 +640,13 @@ export function buildExamBlueprint(input: BlueprintInput): ExamBlueprint {
       outcomeGrounding: grounding.value,
       evidenceStatus: grounding.evidenceStatus,
       selectedCurriculumIds: curriculum.map((node) => node.curriculumId),
+      sourceGradeByCurriculumId: Object.fromEntries(curriculum.map(node => [node.curriculumId, node.gradeId])),
+      ...(input.curriculumCoverage ? { coveragePolicy: { ...input.curriculumCoverage, selectedSourceGradeIds: input.curriculumCoverage.allowedSourceGradeIds.filter(id => curriculum.some(node => node.gradeId === id)) } } : {}),
     },
     sections,
     topicAllocations,
     questionSlots,
+    assessmentNodes,
     questionTypeTargets: aggregateQuestionTypes(questionSlots),
     difficultyProfile: {
       selectedDifficulty: input.difficulty,

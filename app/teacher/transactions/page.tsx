@@ -44,7 +44,7 @@ export default async function TeacherTransactionsPage() {
   ).listTeacherPaymentHistory();
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="teacher-page flex flex-col gap-6">
       <div>
         <h2 className="text-2xl font-bold tracking-tight text-foreground">Transactions</h2>
         <p className="mt-1 text-sm text-foreground/65">

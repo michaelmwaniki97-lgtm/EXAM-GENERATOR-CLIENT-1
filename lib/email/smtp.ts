@@ -59,8 +59,30 @@ export function assertPasswordResetEmailConfigured(): void {
   getSmtpConfig();
 }
 
+export function validatedPasswordResetRecipient(value: string): string {
+  const address = value.trim();
+  if (address.length > 254 || address.length < 3 || !/^[\x21-\x7e]+$/.test(address)) {
+    throw new Error("Password reset recipient must be one valid email address.");
+  }
+  const parts = address.split("@");
+  if (parts.length !== 2 || parts[0].length > 64) {
+    throw new Error("Password reset recipient must be one valid email address.");
+  }
+  const local = parts[0].split(".");
+  const domain = parts[1].split(".");
+  if (
+    local.some((part) => !/^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+$/.test(part)) ||
+    domain.length < 2 ||
+    domain.some((part) => part.length > 63 || !/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(part))
+  ) {
+    throw new Error("Password reset recipient must be one valid email address.");
+  }
+  return address;
+}
+
 export async function sendPasswordResetEmail(input: PasswordResetEmailInput): Promise<void> {
   const config = getSmtpConfig();
+  const recipient = validatedPasswordResetRecipient(input.to);
   const resetUrl = new URL(input.resetUrl);
   const configuredBaseUrl = new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000");
   if (resetUrl.origin !== configuredBaseUrl.origin) {
@@ -77,7 +99,7 @@ export async function sendPasswordResetEmail(input: PasswordResetEmailInput): Pr
 
   await transport.sendMail({
     from: config.from,
-    to: input.to,
+    to: recipient,
     subject: "Reset your Exam Generator password",
     text: [
       "We received a request to reset your Exam Generator password.",

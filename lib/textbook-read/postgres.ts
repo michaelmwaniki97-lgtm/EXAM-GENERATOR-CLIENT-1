@@ -46,7 +46,7 @@ export class PostgresTextbookReadRepository implements AdminTextbookReadReposito
     return this.admin(async (client) => {
       const rows = await queryRows<Omit<AdminTextbookDocument, "file_size" | "created_at"> & { file_size: string | number; created_at: Date | string }>(client,
         `select id, textbook_id, original_filename, file_size, processing_status, processing_error,
-                page_count, chunk_count, source_type, created_at
+                page_count, chunk_count, source_type, client1_authorized, created_at
            from public.textbook_documents
           order by created_at desc`, []);
       return rows.map((row) => ({ ...row, file_size: Number(row.file_size), created_at: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at }));
@@ -66,7 +66,7 @@ export class PostgresTextbookReadRepository implements AdminTextbookReadReposito
     return this.teacher(async (client) => {
       const rows = await queryRows<{ id: string }>(client,
         `select id from public.textbook_documents
-          where textbook_id = $1::uuid and processing_status = 'ready'
+          where textbook_id = $1::uuid and processing_status = 'ready' and client1_authorized
             and ($2::uuid is null or id = $2::uuid)
           order by processed_at desc
           limit 1`, [textbookId, documentId ?? null]);

@@ -1,0 +1,58 @@
+
+> exam-generator@0.1.0 test:postgres-integration
+> node --env-file=.env.local scripts/run-postgres-integration-tests.mjs
+
+PASS lib\admin-reporting\postgres-admin-reporting.integration.test.ts
+PASS lib\ai\generation-checkpoint.integration.test.ts
+PASS lib\ai\paper-only-postgres.integration.test.ts
+PASS lib\app-settings-read\postgres-app-settings-read.integration.test.ts
+PASS lib\app-settings-write\postgres-app-settings-write.integration.test.ts
+PASS lib\assessment\sba-postgres.integration.test.ts
+PASS lib\better-auth\application-bridge.integration.test.ts
+PASS lib\better-auth\auth-import.integration.test.ts
+PASS lib\better-auth\credential-runtime.integration.test.ts
+PASS lib\better-auth\password-recovery-runtime.integration.test.ts
+PASS lib\better-auth\postgres-foundation.integration.test.ts
+PASS lib\catalog-write\postgres-catalog-write.integration.test.ts
+PASS lib\catalog\postgres-catalog.integration.test.ts
+PASS lib\curriculum-read\postgres-curriculum.integration.test.ts
+PASS lib\curriculum-write\postgres-curriculum-write.integration.test.ts
+PASS lib\db\postgres-rpc.integration.test.ts
+PASS lib\exam-read\postgres-exam-document.integration.test.ts
+PASS lib\exam-read\postgres-exam-read.integration.test.ts
+PASS lib\grounding\section-drafts.integration.test.ts
+PASS lib\identity-read\postgres-identity-read.integration.test.ts
+PASS lib\payment-attempt-read\postgres-payment-attempt-read.integration.test.ts
+PASS lib\payment-entitlement\postgres-payment-entitlement.integration.test.ts
+PASS lib\payment-reporting\postgres-payment-reporting.integration.test.ts
+PASS lib\payment-state-write\postgres-payment-state-write.integration.test.ts
+PASS lib\question-bank\postgres-question-bank-v1-lifecycle.integration.test.ts
+PASS lib\question-bank\postgres-question-bank.integration.test.ts
+PASS lib\scan-to-exam\archive.integration.test.ts
+PASS lib\scan-to-exam\collection.integration.test.ts
+PASS lib\scan-to-exam\grounding-persistence.integration.test.ts
+PASS lib\scan-to-exam\local-ocr.integration.test.ts
+PASS lib\scan-to-exam\repository.integration.test.ts
+PASS lib\teacher-notes\notes-schema.integration.test.ts
+PASS lib\teacher-profile-write\postgres-teacher-profile-write.integration.test.ts
+PASS lib\textbook-read\postgres-textbook-read.integration.test.ts
+PASS lib\textbook-workflow\postgres-textbook-workflow.integration.test.ts
+PASS lib\textbooks\visual-evidence-postgres.integration.test.ts
+PASS lib\better-auth\finalization.integration.test.ts
+PASS lib\better-auth\identity-cutover.integration.test.ts
+PASS lib\better-auth\rollback-window.integration.test.ts
+PASS lib\better-auth\traffic-cutover.integration.test.ts
+{
+  "database": "exam_generator_ci_test",
+  "files": 40,
+  "passedFiles": 40,
+  "failedFiles": 0,
+  "blockedFiles": 0,
+  "tests": 40,
+  "passed": 38,
+  "failed": 0,
+  "blocked": 0,
+  "skipped": 2,
+  "failedFileNames": [],
+  "blockedFileNames": []
+}

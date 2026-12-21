@@ -46,7 +46,7 @@ export class SupabaseTrustedRpcDatabase implements TrustedRpcDatabase {
     return rpc<AiClaimRow[]>(this.client, "claim_ai_regeneration", { p_teacher_id: input.teacherId, p_exam_id: input.examId, p_slot_id: input.slotId, p_request_key: input.requestKey, p_expected_revision: input.expectedRevision });
   }
 
-  persistGeneratedExam(input: { teacherId: string; reservationId: string; requestKey: string; subjectId: string; gradeId: string; examType: string; marks: number; duration: number; difficulty: string; term: string; year: number; examContent: unknown; markingContent: unknown }) {
+  persistGeneratedExam(input: { teacherId: string; reservationId: string; requestKey: string; subjectId: string; gradeId: string; examType: string; marks: number; duration: number; difficulty: string; term: string; year: number; examContent: unknown; markingContent: unknown | null }) {
     return rpc<string>(this.client, "persist_generated_exam_and_complete_ai_operation", { p_teacher_id: input.teacherId, p_reservation_id: input.reservationId, p_request_key: input.requestKey, p_subject_id: input.subjectId, p_grade_id: input.gradeId, p_exam_type: input.examType, p_marks: input.marks, p_duration: input.duration, p_difficulty: input.difficulty, p_term: input.term, p_year: input.year, p_exam_content: input.examContent, p_marking_content: input.markingContent });
   }
 

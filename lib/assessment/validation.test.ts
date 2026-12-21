@@ -28,6 +28,22 @@ const limits = {
 
 test("valid application exam settings are accepted", () => {
   assert.equal(validateBasicExamInput(validInput, limits), null);
+  assert.equal(validateBasicExamInput({ ...validInput, paperTitle: "DEMO — Grade 10 Core Mathematics — Dahl" }, limits), null);
+  assert.match(validateBasicExamInput({ ...validInput, paperTitle: "DEMO\nUnsafe" }, limits) ?? "", /paper title/);
+});
+
+test("reviewed scan mode accepts an empty manual curriculum selection", () => {
+  assert.equal(
+    validateBasicExamInput(
+      { ...validInput, sourceMode: "teacher_scan", textbookId: "", topicIds: [] },
+      limits
+    ),
+    null
+  );
+  assert.match(
+    validateBasicExamInput({ ...validInput, sourceMode: "textbook", topicIds: [] }, limits) ?? "",
+    /at least one curriculum area/
+  );
 });
 
 test("invalid limits, difficulty, term, and duplicate curriculum IDs are rejected", () => {
@@ -143,4 +159,12 @@ test("SOURCE_REQUIRED rules never authorize an injected official component", () 
     }) ?? "",
     /cannot be used/
   );
+});
+
+test("CBC teacher-defined components require the exact server allowlist", () => {
+  const base = { assessmentTypeId:"cat", examStructureId:"standard" as const, allowedAssessmentTypeIds:["cat"], allowedExamStructureIds:["standard" as const], componentRule:null, allowTeacherDefinedComponents:true, teacherDefinedComponentIds:["teacher-cbc-junior_school-integrated-science-practical"] };
+  assert.equal(validateAssessmentSelection({...base, componentId:"teacher-cbc-junior_school-integrated-science-practical"}),null);
+  for (const componentId of ["teacher-cbc-senior_school-integrated-science-practical","teacher-cbc-junior_school-mathematics-practical","teacher-cbc-junior_school-integrated-science-project","teacher-cbc-forged"]) assert.match(validateAssessmentSelection({...base,componentId})??"",/teacher-defined component/);
+  assert.match(validateAssessmentSelection({...base,componentId:"kcse-2026-233-3"})??"",/national-practice/);
+  assert.equal(validateAssessmentSelection({...base,componentId:"",allowTeacherDefinedComponents:false}),null);
 });

@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "educationSystem": "CBC",
+  "grade": "Grade 11",
+  "subject": "Physics",
+  "verificationStatus": "hierarchy_verified_not_imported",
+  "applicationStatus": "provisional_seed_preserved",
+  "outcomeStatus": "source_required",
+  "source": {
+    "authority": "Kenya Institute of Curriculum Development",
+    "title": "Physics Grade 11 - October 2025.pdf",
+    "version": "October 2025",
+    "officialLandingPage": "https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-eleven/",
+    "officialDocument": "https://drive.google.com/file/d/1RVLrkaBcX1ZgbSjJ3d21CaCW1A84ZDSQ/preview"
+  },
+  "strands": [
+    {
+      "order": 1,
+      "code": "1.0",
+      "name": "Mechanics and Thermal Physics",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "1.1",
+          "name": "Fluid Flow"
+        },
+        {
+          "order": 2,
+          "code": "1.2",
+          "name": "Linear Motion"
+        },
+        {
+          "order": 3,
+          "code": "1.3",
+          "name": "Projectile Motion"
+        },
+        {
+          "order": 4,
+          "code": "1.4",
+          "name": "Dimensional Analysis"
+        },
+        {
+          "order": 5,
+          "code": "1.5",
+          "name": "Heat Transmission"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "code": "2.0",
+      "name": "Waves and Optics",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "2.1",
+          "name": "Refraction of Light"
+        },
+        {
+          "order": 2,
+          "code": "2.2",
+          "name": "Electromagnetic Waves"
+        },
+        {
+          "order": 3,
+          "code": "2.3",
+          "name": "Thermionic Emission and its Applications"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "code": "3.0",
+      "name": "Electricity and Magnetism",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "3.1",
+          "name": "Capacitors"
+        },
+        {
+          "order": 2,
+          "code": "3.2",
+          "name": "Magnetic Effect of Electric Current"
+        },
+        {
+          "order": 3,
+          "code": "3.3",
+          "name": "Diodes"
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "code": "4.0",
+      "name": "Environmental and Space Physics",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "4.1",
+          "name": "Physics of Wind Formation"
+        },
+        {
+          "order": 2,
+          "code": "4.2",
+          "name": "Introduction to Rockets"
+        }
+      ]
+    }
+  ]
+}

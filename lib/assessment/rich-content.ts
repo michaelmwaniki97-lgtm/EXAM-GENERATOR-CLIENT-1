@@ -100,6 +100,7 @@ export type RichStimulus =
   | DiagramStimulus;
 
 const FAMILY_STIMULI: Partial<Record<QuestionFamily, readonly SupportedStimulusType[]>> = {
+  objective: ["passage", "extract", "table", "dataset", "graph", "diagram"],
   comprehension: ["passage", "extract"],
   literary_appreciation: ["passage", "extract"],
   set_text_response: ["extract"],

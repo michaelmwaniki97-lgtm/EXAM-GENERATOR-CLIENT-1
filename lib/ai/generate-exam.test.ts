@@ -2,9 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile, rm } from "node:fs/promises";
 import type { ExamBlueprint } from "../blueprint/types.ts";
-import { anthropicSchemaDiagnostics, assembleServerQuestions, buildPrompt, buildServerQuestionSkeleton, classifyFinalValidation, describeViolations, generateExamWithCompletion, generateQuestionContentWithCompletion, generateMarkingContentWithCompletion, normalizeCompactVisual, normalizeNumericalMethodForMarking, projectBlueprint, questionContentResponseFormat, safeMarkingFailureReason, safeQuestionFailureReason, QUESTION_FAMILY_TO_AI_TYPE, type GeneratedExam } from "./generation-core.ts";
+import { anthropicSchemaDiagnostics, assembleServerQuestions, buildPrompt, buildServerQuestionSkeleton, classifyFinalValidation, describeViolations, generateExamWithCompletion, generateQuestionContentWithCompletion, generateMarkingContentWithCompletion, normalizeCompactVisual, normalizeNumericalMethodForMarking, projectBlueprint, questionContentResponseFormat, safeMarkingFailureReason, safeQuestionFailureReason, selectedVisualResources, QUESTION_FAMILY_TO_AI_TYPE, type GeneratedExam, type MarkingSchemeEntry } from "./generation-core.ts";
 import { saveDevelopmentRejectedMarkingSnapshot, saveDevelopmentRejectedVisualSnapshot } from "./development-failure-snapshot.ts";
 import { FULL_QUESTION_VISUAL_SCHEMA } from "../assessment/visual-schema.ts";
+import { AnthropicProviderError } from "./anthropic.ts";
+import { DahlIncompleteResponseError } from "./dahl.ts";
+import { compileScanTextEvidence, type ScanEvidenceSnapshot } from "../scan-to-exam/evidence-compiler.ts";
+import { compileSectionSourceAssignments } from "../grounding/section-assignments.ts";
+import { validateFinalStagedExam } from "./generate-exam.ts";
 
 function blueprint(): ExamBlueprint {
   return {
@@ -21,6 +26,108 @@ function blueprint(): ExamBlueprint {
     ],
   } as unknown as ExamBlueprint;
 }
+
+function objectiveBlueprint(separateTopics = false): ExamBlueprint {
+  return {
+    blueprintVersion: 1, totalMarks: 4, durationMinutes: 10,
+    sections: [{ id: "mcq", label: "MCQ", slotIds: ["m1", "m2", "m3", "m4"] }],
+    topicAllocations: (separateTopics ? ["m1", "m2", "m3", "m4"] : ["math"]).map(id => ({ curriculumId: id, parentId: "math", parentName: "Number", displayName: "Arithmetic" })),
+    questionSlots: ["m1", "m2", "m3", "m4"].map(id => ({ id, sectionId: "mcq", targetMarks: 1, questionFamily: "objective", questionFamilyLabel: "Objective", curriculumTargetIds: [separateTopics ? id : "math"], cognitiveDemand: "FOUNDATIONAL", constraints: ["KEEP_WITHIN_COMPONENT_PROFILE"], allowedMarkingModels: ["point_based"] })),
+  } as unknown as ExamBlueprint;
+}
+
+test("Dahl length response stops question-batch retries at the unchanged budget", async () => {
+  let calls = 0;
+  await assert.rejects(() => generateQuestionContentWithCompletion({ blueprint: objectiveBlueprint(), topics: [] }, async () => {
+    calls++;
+    throw new DahlIncompleteResponseError("length");
+  }), /finish_reason=length/);
+  assert.equal(calls, 1);
+});
+
+test("one-mark MCQ marking is batched with server-owned answers and marks", async () => {
+  const blueprint = objectiveBlueprint();
+  const sections = assembleServerQuestions(blueprint, Object.fromEntries(["m1", "m2", "m3", "m4"].map((id, index) => [id, { text: `What is ${index + 1} plus one?`, topic: "Arithmetic", options: ["0", String(index + 2), "10", "20"] }])));
+  let calls = 0;
+  const marking = await generateMarkingContentWithCompletion({ blueprint, questions: sections }, async (_messages, schema) => {
+    calls++;
+    assert.equal(schema?.type, "json_schema");
+    return JSON.stringify({ entries: ["m1", "m2", "m3", "m4"].map(id => ({ slotId: id, correctOptionIndex: 1, explanation: "Add one to the given integer." })) });
+  });
+  assert.equal(calls, 1);
+  assert.deepEqual(marking.map(entry => entry.marks), [1, 1, 1, 1]);
+  assert.deepEqual(marking.map(entry => entry.correctOptionIndex), [1, 1, 1, 1]);
+  assert.equal(marking[0].answer, "2");
+});
+
+test("billing errors stop marking before retry or synthetic fallback", async () => {
+  const blueprint = objectiveBlueprint();
+  const sections = assembleServerQuestions(blueprint, Object.fromEntries(["m1", "m2", "m3", "m4"].map(id => [id, { text: "What is one plus one?", topic: "Arithmetic", options: ["0", "2", "3", "4"] }])));
+  let calls = 0;
+  await assert.rejects(() => generateMarkingContentWithCompletion({ blueprint, questions: sections }, async () => { calls++; throw new AnthropicProviderError({ status: 400, errorType: "invalid_request_error", errorMessage: "credit balance is too low" }); }), /Anthropic request failed/);
+  assert.equal(calls, 1);
+});
+
+test("billing errors stop question batches before corrective retry", async () => {
+  let calls = 0;
+  await assert.rejects(() => generateQuestionContentWithCompletion({ blueprint: objectiveBlueprint(), topics: [] }, async () => { calls++; throw new AnthropicProviderError({ status: 400, errorType: "invalid_request_error", errorMessage: "credit balance is too low" }); }), /Anthropic request failed/);
+  assert.equal(calls, 1);
+});
+
+test("failed targeted marking preserves accepted entries and never creates placeholder answers", async () => {
+  const plan = objectiveBlueprint();
+  const sections = assembleServerQuestions(plan, Object.fromEntries(["m1", "m2", "m3", "m4"].map((id, index) => [id, { text: `What is ${index + 1} plus one?`, topic: "Arithmetic", options: ["0", String(index + 2), "10", "20"] }])));
+  const accepted: MarkingSchemeEntry[] = [];
+  let calls = 0;
+  await assert.rejects(() => generateMarkingContentWithCompletion({ blueprint: plan, questions: sections, targetSlotIds: ["m1", "m2"], maxAttempts: 1 }, async () => { calls++; return calls === 1 ? JSON.stringify({ answer: "2", marking_notes: "Add one to one.", allocations: [{ label: "Correct sum", marks: 1 }], correctOptionIndex: 1 }) : "{}"; }, { markingEntryAccepted: entry => accepted.push(entry) }), /Marking entry m2 needs attention/);
+  assert.equal(calls, 2);
+  assert.deepEqual(accepted.map(entry => entry.slotId), ["m1"]);
+  assert.equal(accepted[0].answer, "2");
+});
+
+test("only the exact assigned scan crop may attach to a question", () => {
+  const crop = { sessionId: "session", evidenceRevision: 3, cropId: "crop-one", pageId: "page", pageVersionId: "version", bounds: { x: 0, y: 0, width: 0.5, height: 0.5 }, name: "Triangle" };
+  const image = { visualRegionId: crop.cropId, documentId: "session", textbookId: "teacher_scan", page: 1, mediaType: "image/png" as const, base64: "AA==", scanEvidence: crop };
+  const selected = selectedVisualResources({ selectedVisualId: crop.cropId }, [], "optional", [image], crop.cropId);
+  assert.equal(selected.resources?.[0].payload.kind, "teacher_scan_visual_evidence");
+  assert.throws(() => selectedVisualResources({ selectedVisualId: crop.cropId }, [], "optional", [image], "different-crop"), /assigned reviewed crop/);
+  assert.throws(() => selectedVisualResources({ selectedVisualId: crop.cropId }, [], "optional", [image]), /not assigned/);
+});
+
+test("mocked scan visual reaches its assigned question and is absent from later batches", async () => {
+  const plan = objectiveBlueprint();
+  const crop = { sessionId: "scan-session", evidenceRevision: 3, cropId: "crop-one", pageId: "page", pageVersionId: "version", bounds: { x: 0, y: 0, width: 0.5, height: 0.5 }, name: "Counted objects" };
+  const visual = { visualRegionId: crop.cropId, documentId: crop.sessionId, textbookId: "teacher_scan", page: 1, mediaType: "image/png" as const, base64: "AA==", scanEvidence: crop };
+  const chunk = { chunkId: "scan:version:0-100", documentId: crop.sessionId, topicId: "math", pageStart: 1, pageEnd: 1, text: "Reviewed source explains adding one to each small group of objects. ".repeat(8) };
+  const grounding = { version: 1, textbookId: "teacher_scan", scope: { topicIds: ["math"], description: "", exclusions: "", confirmed: true }, sources: [{ kind: "teacher_scan", documentId: crop.sessionId, revision: 3, sha256: "sha", embeddingIdentity: "teacher_scan", chunks: [{ id: chunk.chunkId, pageStart: 1, pageEnd: 1, topicId: "math" }] }], textbookEvidence: [], noteEvidence: [], teacherScanEvidence: [chunk], teacherScanVisualEvidence: [{ ...crop, page: 1, instructions: "" }], sectionAssignments: [{ sectionId: "mcq", chunkIds: [chunk.chunkId], cropIds: [crop.cropId], questionCrops: [{ slotId: "m1", cropId: crop.cropId }], instructions: "Use the counted objects for question one." }] } as unknown as import("../grounding/core.ts").GroundingEvidence;
+  const imageCounts: number[] = [];
+  const sections = await generateQuestionContentWithCompletion({ blueprint: plan, topics: [], grounding, multimodalVisualEvidence: [visual] }, async messages => {
+    const blocks = messages.flatMap(message => typeof message.content === "string" ? [] : message.content);
+    imageCounts.push(blocks.filter(block => block.type === "image").length);
+    const ids = imageCounts.length === 1 ? ["m1", "m2"] : ["m3", "m4"];
+    const prompts: Record<string, string> = { m1: "Inspect the photographed group of mangoes. How many mangoes are shown after adding one?", m2: "Which number follows five in the counting sequence?", m3: "What is seven minus two?", m4: "Which expression is equivalent to three plus four?" };
+    return JSON.stringify({ questions: ids.map(id => ({ slotId: id, text: prompts[id], topic: "Arithmetic", options: ["0", "1", "2", "3"], parts: [], visual: null, selectedVisualId: id === "m1" ? crop.cropId : null })) });
+  });
+  assert.deepEqual(imageCounts, [1, 0]);
+  assert.equal(sections[0].questions[0].resources?.[0].payload.kind, "teacher_scan_visual_evidence");
+  assert.equal(sections[0].questions[1].resources, undefined);
+});
+
+test("MCQ batching falls back to individual marking when full per-topic evidence cannot fit", async () => {
+  const blueprint = objectiveBlueprint(true);
+  const ids = ["m1", "m2", "m3", "m4"];
+  const sections = assembleServerQuestions(blueprint, Object.fromEntries(ids.map((id, index) => [id, { text: `What is ${index + 1} plus one?`, topic: "Arithmetic", options: ["0", String(index + 2), "10", "20"] }])));
+  const grounding = { version: 1, textbookId: "book", scope: { topicIds: ids, description: "", exclusions: "", confirmed: true }, sources: [{ kind: "textbook", documentId: "doc", revision: 1, sha256: "fixture", embeddingIdentity: "fixture", chunks: [] }], textbookEvidence: ids.map((topicId, index) => ({ chunkId: `chunk-${index}`, documentId: "doc", topicId, pageStart: index + 1, pageEnd: index + 1, text: "Reviewed explanation. ".repeat(180) })), noteEvidence: [] } as const;
+  let calls = 0;
+  const entries = await generateMarkingContentWithCompletion({ blueprint, questions: sections, grounding: grounding as unknown as import("../grounding/core.ts").GroundingEvidence }, async (_messages, schema) => {
+    calls++;
+    if (schema?.type !== "json_schema") throw new Error("Expected structured marking schema");
+    assert.equal(schema.json_schema.name, "marking_content");
+    return JSON.stringify({ answer: "2", marking_notes: "Add one to the given integer.", allocations: [{ label: "Correct sum", marks: 1 }], correctOptionIndex: 1 });
+  });
+  assert.equal(calls, 4);
+  assert.equal(entries.length, 4);
+});
 test("server owns question structure while content is model-supplied", () => {
   const shell = buildServerQuestionSkeleton(blueprint());
   assert.equal(shell.sections[0].id, "section-01");
@@ -52,6 +159,97 @@ test("valid blueprint-aligned output and compact projection", () => {
   assert.equal("evidence" in projection, false);
   assert.equal(projection.slots[0].allowedType, QUESTION_FAMILY_TO_AI_TYPE.practical_observation);
 });
+test("the existing Claude prompt receives the selected component and practical slot contract", () => {
+  const prompt = buildPrompt({ subjectName: "Chemistry", gradeName: "Form 4", level: "Secondary", examType: "Mock", difficulty: "medium", marks: 6, duration: 20, topics: [], blueprint: blueprint() });
+  assert.match(prompt, /"paperCode":"233\/3"/);
+  assert.match(prompt, /"componentType":"PRACTICAL"/);
+  assert.match(prompt, /NO_DANGEROUS_OR_UNSUPPORTED_PROCEDURE/);
+  assert.match(prompt, /"questionFamily":"practical_observation"/);
+  assert.match(prompt, /A scientific diagram needs a verified semantic contract/);
+  assert.doesNotMatch(prompt, /Supported types are passage, extract, table, dataset, graph and simple diagram/);
+  assert.equal(prompt.split("Use a visual only when it is needed for assessment.").length, 2);
+});
+test("the existing Claude prompt keeps reviewed scan evidence distinct from textbook retrieval", () => {
+  const prompt = buildPrompt({
+    subjectName: "Mathematics", gradeName: "Grade 8", level: "Junior School", examType: "CAT", difficulty: "easy", marks: 6, duration: 20, topics: [], blueprint: blueprint(),
+    grounding: { version: 1, textbookId: "teacher_scan", scope: { topicIds: ["00000000-0000-4000-8000-000000000001"], description: "fractions", exclusions: "", confirmed: true }, sources: [{ kind: "teacher_scan", documentId: "scan-session", revision: 1, sha256: "scan-revision-1", embeddingIdentity: "teacher_scan", chunks: [{ id: "scan:1", pageStart: 1, pageEnd: 1, topicId: "teacher_scan" }] }], textbookEvidence: [], noteEvidence: [], teacherScanEvidence: [{ chunkId: "scan:1", documentId: "scan-session", topicId: "teacher_scan", pageStart: 1, pageEnd: 1, text: "Add fractions with unlike denominators." }] },
+  });
+  assert.match(prompt, /SOURCE_MODE=teacher_scan/);
+  assert.match(prompt, /Add fractions with unlike denominators/);
+  assert.doesNotMatch(prompt, /NO_TEXTBOOK_GROUNDING_SELECTED/);
+});
+test("multi-page confirmed scan evidence reaches mocked generation without excluded text or changing blueprint marks", async () => {
+  const snapshot: ScanEvidenceSnapshot = { version: 3, source: "teacher_scan", sessionId: "scan-session", assessmentInstructions: "Assess separation and measuring", pages: [{ pageVersionId: "p1", position: 0, text: "Mixtures can be separated. PRIVATE note", extractionStatus: "corrected" }, { pageVersionId: "p2", position: 1, text: "Measure length with a ruler.", extractionStatus: "corrected" }], selections: [{ id: "a", type: "whole_page", pageVersionId: "p1" }, { id: "b", type: "exclude_text_span", pageVersionId: "p1", textStart: 27, textEnd: 39 }, { id: "c", type: "whole_page", pageVersionId: "p2" }] };
+  const evidence = compileScanTextEvidence(snapshot, snapshot.sessionId);
+  const grounding: import("../grounding/core.ts").GroundingEvidence = { version: 1, textbookId: "teacher_scan", scope: { topicIds: ["curriculum-a", "curriculum-b"], description: "", exclusions: "", confirmed: true }, sources: [{ kind: "teacher_scan", documentId: snapshot.sessionId, revision: 1, sha256: "fixture", embeddingIdentity: "teacher_scan", chunks: evidence.map(e => ({ id: e.chunkId, pageStart: e.pageStart, pageEnd: e.pageEnd, topicId: e.topicId })) }], textbookEvidence: [], noteEvidence: [], teacherScanEvidence: evidence };
+  let calls = 0;
+  const result = await generateExamWithCompletion({ subjectName: "Chemistry", gradeName: "Form 4", level: "Secondary", examType: "Mock", difficulty: "medium", marks: 6, duration: 20, topics: [], blueprint: blueprint(), grounding }, async messages => {
+    calls++;
+    const prompt = messages.map(m => m.content).join("\n");
+    assert.match(prompt, /Mixtures can be separated/);
+    assert.match(prompt, /Measure length with a ruler/);
+    assert.doesNotMatch(prompt, /PRIVATE note/);
+    return JSON.stringify(validExam());
+  });
+  assert.equal(calls, 1);
+  assert.deepEqual(result.sections[0].questions.map(q => q.marks), [2, 4]);
+  assert.deepEqual(result.marking_scheme.map(m => m.marks), [2, 4]);
+});
+test("section-assigned scan evidence stays separate in mocked question and marking requests", async () => {
+  const plan = blueprint();
+  plan.sections = [{ ...plan.sections[0], slotIds: ["slot-01"] }, { ...plan.sections[0], id: "section-02", label: "Measurement", slotIds: ["slot-02"] }];
+  plan.questionSlots[1].sectionId = "section-02";
+  const evidence = [{ chunkId: "scan:p1:0-16", documentId: "session", topicId: "teacher_scan", pageStart: 1, pageEnd: 1, text: "Observe a mixture." }, { chunkId: "scan:p2:0-19", documentId: "session", topicId: "teacher_scan", pageStart: 2, pageEnd: 2, text: "Measure with a ruler." }];
+  const grounding: import("../grounding/core.ts").GroundingEvidence = { version: 1, textbookId: "teacher_scan", scope: { topicIds: ["curriculum-a", "curriculum-b"], description: "", exclusions: "", confirmed: true }, sources: [{ kind: "teacher_scan", documentId: "session", revision: 1, sha256: "hash", embeddingIdentity: "teacher_scan", chunks: evidence.map(e => ({ id: e.chunkId, pageStart: e.pageStart, pageEnd: e.pageEnd, topicId: e.topicId })) }], textbookEvidence: [], noteEvidence: [], teacherScanEvidence: evidence };
+  grounding.sectionAssignments = compileSectionSourceAssignments(plan, [{ sectionId: "section-01", scanChunkIds: [evidence[0].chunkId], instructions: "Observe the mixture." }, { sectionId: "section-02", scanChunkIds: [evidence[1].chunkId], instructions: "Measure the sample." }], grounding);
+  let questionCalls = 0;
+  const sections = await generateQuestionContentWithCompletion({ blueprint: plan, topics: [], grounding }, async messages => {
+    const prompt = messages.map(m => typeof m.content === "string" ? m.content : "").join("\n");
+    const first = questionCalls++ === 0;
+    assert.match(prompt, first ? /Observe a mixture/ : /Measure with a ruler/);
+    assert.doesNotMatch(prompt, first ? /Measure with a ruler/ : /Observe a mixture/);
+    return JSON.stringify({ questions: [{ slotId: first ? "slot-01" : "slot-02", text: first ? "Observe the mixture." : "Measure the sample with a ruler.", topic: first ? "Mixtures" : "Length", options: [] }] });
+  });
+  assert.equal(questionCalls, 2);
+  let markingCalls = 0;
+  const marking = await generateMarkingContentWithCompletion({ blueprint: plan, questions: sections, grounding }, async messages => {
+    const prompt = messages.map(m => typeof m.content === "string" ? m.content : "").join("\n");
+    const first = markingCalls++ === 0;
+    assert.match(prompt, first ? /Observe a mixture/ : /Measure with a ruler/);
+    assert.doesNotMatch(prompt, first ? /Measure with a ruler/ : /Observe a mixture/);
+    return JSON.stringify({ answer: first ? "Two visible properties." : "A measured value with unit.", marking_notes: "Award the recorded result.", allocations: [{ label: first ? "Records visible properties" : "Records measurement with unit", marks: first ? 2 : 4 }] });
+  });
+  assert.equal(markingCalls, 2);
+  assert.deepEqual(marking.map(entry => entry.marks), [2, 4]);
+  const complete = { instructions: "", sections, marking_scheme: marking };
+  assert.doesNotThrow(() => validateFinalStagedExam(complete, plan, undefined, grounding));
+  const fabricated = structuredClone(complete);
+  fabricated.marking_scheme[0].answer = "According to page 99, two visible properties.";
+  assert.throws(() => validateFinalStagedExam(fabricated, plan, undefined, grounding), /final validation/);
+});
+test("question-level pages shape each mocked generation and marking request", async () => {
+  const plan = blueprint();
+  const evidence = [{ chunkId: "page-one", documentId: "session", topicId: "teacher_scan", pageStart: 1, pageEnd: 1, text: "Observe a mixture." }, { chunkId: "page-three", documentId: "session", topicId: "teacher_scan", pageStart: 3, pageEnd: 3, text: "Measure with a ruler." }];
+  const grounding: import("../grounding/core.ts").GroundingEvidence = { version: 1, textbookId: "teacher_scan", scope: { topicIds: ["curriculum-a", "curriculum-b"], description: "", exclusions: "", confirmed: true }, sources: [{ kind: "teacher_scan", documentId: "session", revision: 1, sha256: "hash", embeddingIdentity: "teacher_scan", chunks: evidence.map(item => ({ id: item.chunkId, pageStart: item.pageStart, pageEnd: item.pageEnd, topicId: item.topicId })) }], textbookEvidence: [], noteEvidence: [], teacherScanEvidence: evidence };
+  grounding.sectionAssignments = compileSectionSourceAssignments(plan, [{ sectionId: "section-01", scanChunkIds: ["page-one", "page-three"], questionSources: [{ slotId: "slot-01", scanChunkIds: ["page-one"] }, { slotId: "slot-02", scanChunkIds: ["page-one", "page-three"] }], instructions: "" }], grounding);
+  let calls = 0;
+  const sections = await generateQuestionContentWithCompletion({ blueprint: plan, topics: [], grounding }, async messages => {
+    const prompt = messages.map(message => typeof message.content === "string" ? message.content : "").join("\n");
+    const first = calls++ === 0;
+    assert.match(prompt, /Observe a mixture/);
+    assert.equal(prompt.includes("Measure with a ruler"), !first);
+    return JSON.stringify({ questions: [{ slotId: first ? "slot-01" : "slot-02", text: first ? "Observe the mixture." : "Measure the sample with a ruler.", topic: first ? "Mixtures" : "Length", options: [] }] });
+  });
+  assert.equal(calls, 2);
+  let markingCalls = 0;
+  await generateMarkingContentWithCompletion({ blueprint: plan, questions: sections, grounding }, async messages => {
+    const prompt = messages.map(message => typeof message.content === "string" ? message.content : "").join("\n");
+    const first = markingCalls++ === 0;
+    assert.equal(prompt.includes("Measure with a ruler"), !first);
+    return JSON.stringify({ answer: first ? "Two visible properties." : "A measurement with unit.", marking_notes: "Award the recorded result.", allocations: [{ label: first ? "Records visible properties" : "Records measurement with unit", marks: first ? 2 : 4 }] });
+  });
+  assert.equal(markingCalls, 2);
+});
 test("missing slot", () => { const exam = copy(); exam.sections[0].questions.pop(); assert.match(violations(exam), /missing question slot slot-02/); });
 test("extra slot", () => { const exam = copy(); exam.sections[0].questions.push({ ...exam.sections[0].questions[0], slotId: "extra" }); assert.match(violations(exam), /extra question slot extra/); });
 test("duplicate slot", () => { const exam = copy(); exam.sections[0].questions[1].slotId = "slot-01"; assert.match(violations(exam), /duplicate question slot slot-01/); });
@@ -63,7 +261,7 @@ test("incompatible question family/type", () => { const exam = copy(); exam.sect
 test("missing marking entry", () => { const exam = copy(); exam.marking_scheme.pop(); assert.match(violations(exam), /missing marking entry for slot-02/); });
 test("duplicate marking entry", () => { const exam = copy(); exam.marking_scheme[1].slotId = "slot-01"; assert.match(violations(exam), /duplicate marking entry for slot-01/); });
 test("wrong marking-entry marks", () => { const exam = copy(); exam.marking_scheme[0].marks = 3; assert.match(violations(exam), /marking entry slot-01 has 3 marks/); });
-test("marking total mismatch", () => { const exam = copy(); exam.marking_scheme[0].marks = 1; exam.marking_scheme[0].allocations = [{ label: "Only", marks: 2 }]; assert.match(violations(exam), /marking scheme total is 5/); });
+test("marking total mismatch", () => { const exam = copy(); exam.marking_scheme[0].marks = 1; exam.marking_scheme[0].allocations = [{ label: "Only", marks: 2 }]; assert.match(violations(exam), /marking scheme printed total is 5/); });
 test("relevant practical/safety constraint failure", () => { const exam = copy(); exam.sections[0].questions[0].constraintAcknowledgements = ["KEEP_WITHIN_COMPONENT_PROFILE"]; assert.match(violations(exam), /practical\/safety constraints/); });
 test("malformed JSON gets one corrective retry and then fails", async () => {
   let calls = 0;
@@ -389,12 +587,12 @@ test("marking prompt requires concrete guidance and only attached-resource refer
   assert.match(prompt, /never invent data/i);
 });
 
-test("marking truncation retries each entry then falls back without discarding the exam", async () => {
+test("marking truncation retries the failed entry and never creates a synthetic scheme", async () => {
   const events: Array<{ slotId: string; outcome: string; reason?: string }> = [];
   let calls = 0;
   const truncated = Object.assign(new Error("Anthropic returned an incomplete or refused response."), { stopReason: "max_tokens" });
 
-  const marking = await generateMarkingContentWithCompletion(
+  await assert.rejects(() => generateMarkingContentWithCompletion(
     {
       blueprint: blueprint(),
       questions: assembleServerQuestions(blueprint(), {
@@ -409,21 +607,17 @@ test("marking truncation retries each entry then falls back without discarding t
     {
       markingAttemptCompleted: (event) => events.push(event),
     }
-  );
+  ), /Marking entry slot-01 needs attention/);
 
-  assert.equal(calls, 4);
+  assert.equal(calls, 2);
   assert.deepEqual(
     events.map(({ slotId, outcome, reason }) => ({ slotId, outcome, reason })),
     [
       { slotId: "slot-01", outcome: "retry", reason: "provider_output_truncated" },
       { slotId: "slot-01", outcome: "failure", reason: "provider_output_truncated" },
-      { slotId: "slot-02", outcome: "retry", reason: "provider_output_truncated" },
-      { slotId: "slot-02", outcome: "failure", reason: "provider_output_truncated" },
     ]
   );
 
-  assert.equal(marking.length, 2);
-  assert.deepEqual(marking.map((entry) => entry.slotId), ["slot-01", "slot-02"]);
   assert.equal(safeMarkingFailureReason(truncated), "provider_output_truncated");
 });
 
@@ -485,10 +679,13 @@ test("semantic visual contract deterministically maps every supported type", () 
     { kind: "geometry", required: true, altText: "Rectangle", shape: "rectangle", measurements: [{ edge: "top", value: 8, unit: "cm" }] },
     { kind: "geometry", required: true, altText: "Square", shape: "square", measurements: [{ edge: "top", value: 8, unit: "cm" }] },
     { kind: "geometry", required: true, altText: "Circle", shape: "circle", measurements: [{ edge: "radius", value: 4, unit: "cm" }] },
-    { kind: "geometry", required: true, altText: "L shape", shape: "l_shape", measurements: [{ edge: "left", value: 12, unit: "m" }] },
-    { kind: "simple_diagram", required: true, altText: "Thermometer", component: "thermometer", labels: ["Bulb", "Scale"] },
   ];
   for (const fixture of fixtures) assert.doesNotThrow(() => normalizeCompactVisual(fixture));
   assert.throws(() => normalizeCompactVisual({ kind: "geometry", required: true, altText: "Bad", shape: "freeform", measurements: [] }));
   assert.throws(() => normalizeCompactVisual({ kind: "diagram", required: true, altText: "Bad", primitives: [] }));
+  for (const component of ["beaker", "thermometer", "magnet", "plant", "circuit"]) assert.throws(() => normalizeCompactVisual({ kind: "simple_diagram", required: true, altText: component, component, labels: ["A"] }), /unsupported/);
+  assert.throws(() => normalizeCompactVisual({ kind: "geometry", required: true, altText: "Impossible triangle", shape: "triangle", measurements: [{ edge: "side_a", value: 2, unit: "cm" }, { edge: "side_b", value: 2, unit: "cm" }, { edge: "side_c", value: 8, unit: "cm" }] }), /triangle inequality/);
+  assert.throws(() => normalizeCompactVisual({ kind: "geometry", required: true, altText: "Contradictory square", shape: "square", measurements: [{ edge: "top", value: 8, unit: "cm" }, { edge: "right", value: 10, unit: "cm" }] }), /square sides/);
+  assert.throws(() => normalizeCompactVisual({ kind: "geometry", required: true, altText: "Contradictory rectangle", shape: "rectangle", measurements: [{ edge: "top", value: 8, unit: "cm" }, { edge: "bottom", value: 10, unit: "cm" }] }), /opposite geometry sides/);
+  assert.throws(() => normalizeCompactVisual({ kind: "geometry", required: true, altText: "Unsupported circle measure", shape: "circle", measurements: [{ edge: "diameter", value: 8, unit: "cm" }] }), /unsupported/);
 });

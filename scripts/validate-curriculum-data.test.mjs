@@ -25,17 +25,17 @@ async function form1Biology() {
   ).document;
 }
 
-test("all 117 CBC and 24 Form candidates pass structural validation", async () => {
+test("all official candidates pass structural validation", async () => {
   const results = await validateOfficialCurriculumData();
 
-  assert.equal(results.length, 141);
+  assert.equal(results.length, 151);
   assert.deepEqual(
     results.filter((result) => result.errors.length > 0),
     [],
   );
 });
 
-test("candidate coverage matches every official Grade 1-9 subject combination", async () => {
+test("candidate coverage includes the verified Senior School candidate", async () => {
   const entries = await loadOfficialCurriculumDocuments();
   const counts = Object.groupBy(
     entries.filter(({ document }) => document.educationSystem === "CBC"),
@@ -59,6 +59,9 @@ test("candidate coverage matches every official Grade 1-9 subject combination", 
       "Grade 7": 16,
       "Grade 8": 16,
       "Grade 9": 16,
+      "Grade 10": 6,
+      "Grade 11": 3,
+      "Grade 12": 1,
     },
   );
 });

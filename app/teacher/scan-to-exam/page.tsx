@@ -1,0 +1,3 @@
+import { ScanToExamWorkspace } from "@/components/scan-to-exam/scan-to-exam-workspace";
+import { scanToExamContext } from "@/lib/scan-to-exam/repository";
+export default async function ScanToExamPage(){await scanToExamContext();return <div className="teacher-page"><p className="text-sm text-accent">Teacher-owned source material</p><h1 className="editorial-heading mt-3 text-4xl">Scan to Exam</h1><p className="mt-4 max-w-3xl text-sm leading-7 text-foreground/70">Privately upload pages you are permitted to use, correct their evidence, and preserve reviewed snapshots for future assessment grounding. This does not add material to the textbook library.</p><ScanToExamWorkspace/></div>;}

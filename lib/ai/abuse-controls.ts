@@ -2,6 +2,9 @@ import "server-only";
 
 import { UUID_PATTERN } from "../admin/validation";
 import { getTrustedRpcDatabase } from "../db";
+import { getDatabaseBackendName } from "../db";
+import { resumeCheckpointedGeneration } from "./generation-checkpoint";
+import { persistGeneratedExamCore, type GeneratedExamPersistenceInput } from "./persistence-core";
 import {
   AiAbuseControlError,
   developmentGenerationQuotaBypassEnabled,
@@ -46,6 +49,10 @@ export async function claimFullGeneration(teacherId: string, requestId: string):
     const database = getTrustedRpcDatabase();
     const key = requestKey(requestId);
     const claim = parseClaim(await database.claimAiGeneration({ teacherId, requestKey: key }), "generation");
+    if (claim.outcome === "terminal" && getDatabaseBackendName() === "postgres") {
+      const reservationId = await resumeCheckpointedGeneration(teacherId, key);
+      if (reservationId) return { outcome: "acquired", reservationId };
+    }
     if (claim.outcome === "quota_exceeded" && developmentGenerationQuotaBypassEnabled()) {
       await database.resetDevelopmentGenerationQuota({ teacherId });
       return parseClaim(await database.claimAiGeneration({ teacherId, requestKey: key }), "generation");
@@ -73,36 +80,8 @@ export async function claimQuestionRegeneration(input: {
   }
 }
 
-export async function persistGeneratedExam(input: {
-  teacherId: string;
-  reservationId: string;
-  requestId: string;
-  exam: {
-    subjectId: string;
-    gradeId: string;
-    examType: string;
-    marks: number;
-    duration: number;
-    difficulty: "easy" | "medium" | "hard";
-    term: string;
-    year: number;
-    content: unknown;
-  };
-  markingContent: unknown;
-}): Promise<string> {
-  let data: string;
-  try {
-    data = await getTrustedRpcDatabase().persistGeneratedExam({
-      teacherId: input.teacherId, reservationId: input.reservationId, requestKey: requestKey(input.requestId),
-      subjectId: input.exam.subjectId, gradeId: input.exam.gradeId, examType: input.exam.examType,
-      marks: input.exam.marks, duration: input.exam.duration, difficulty: input.exam.difficulty,
-      term: input.exam.term, year: input.exam.year, examContent: input.exam.content, markingContent: input.markingContent,
-    });
-  } catch {
-    throw new AiAbuseControlError("UNAVAILABLE", "The generated exam could not be saved safely.");
-  }
-  if (typeof data !== "string" || !UUID_PATTERN.test(data)) throw new AiAbuseControlError("UNAVAILABLE", "The generated exam could not be saved safely.");
-  return data;
+export async function persistGeneratedExam(input: GeneratedExamPersistenceInput): Promise<string> {
+  return persistGeneratedExamCore(getTrustedRpcDatabase(), input);
 }
 
 export async function persistRegeneratedQuestion(input: {

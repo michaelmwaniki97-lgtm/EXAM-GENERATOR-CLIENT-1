@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "educationSystem": "CBC",
+  "grade": "Grade 10",
+  "subject": "Core Mathematics",
+  "verificationStatus": "hierarchy_verified_not_imported",
+  "applicationStatus": "provisional_seed_preserved",
+  "outcomeStatus": "source_required",
+  "source": {
+    "authority": "Kenya Institute of Curriculum Development",
+    "title": "Core Mathematics Grade 10 - July 2025.pdf",
+    "version": "July 2025",
+    "officialLandingPage": "https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-ten/",
+    "officialDocument": "https://drive.google.com/file/d/1XwcFQpw5J29rryJUjwJwpd1Py5PWDpqu/preview"
+  },
+  "strands": [
+    {
+      "order": 1,
+      "code": "1.0",
+      "name": "Numbers and Algebra",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "1.1",
+          "name": "Real Numbers"
+        },
+        {
+          "order": 2,
+          "code": "1.2",
+          "name": "Indices and Logarithms"
+        },
+        {
+          "order": 3,
+          "code": "1.3",
+          "name": "Quadratic Expressions and Equations"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "code": "2.0",
+      "name": "Measurements and Geometry",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "2.1",
+          "name": "Similarity and Enlargement"
+        },
+        {
+          "order": 2,
+          "code": "2.2",
+          "name": "Reflection and Congruence"
+        },
+        {
+          "order": 3,
+          "code": "2.3",
+          "name": "Rotation"
+        },
+        {
+          "order": 4,
+          "code": "2.4",
+          "name": "Trigonometry I"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "code": "3.0",
+      "name": "Statistics and Probability",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "3.1",
+          "name": "Statistics I"
+        },
+        {
+          "order": 2,
+          "code": "3.2",
+          "name": "Probability I"
+        }
+      ]
+    }
+  ]
+}

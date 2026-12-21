@@ -4,12 +4,14 @@ import path from "node:path";
 import { build } from "esbuild";
 
 const root = process.cwd();
-const pdfTest = "lib/exam-document/pdf.test.tsx";
+const pdfTests = ["lib/exam-document/pdf.test.tsx", "lib/exam-document/visual-assets.test.tsx", "lib/assessment/competency-pdf.test.tsx"];
+const offlinePdfMatrixTest = "lib/ai/offline-milestone-matrix.test.ts";
+const standardRuntimeTests = ["lib/ai/large-exam-assembly.test.ts"];
 const testPattern = /\.test\.(?:mjs|ts|tsx)$/;
 
 async function collectTests(directory, files = []) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
-    if (entry.name === ".git" || entry.name === ".next" || entry.name === "node_modules") continue;
+    if (entry.name === ".git" || entry.name === ".next" || entry.name === ".next-acceptance" || entry.name === "node_modules") continue;
     const absolute = path.join(directory, entry.name);
     if (entry.isDirectory()) await collectTests(absolute, files);
     else {
@@ -33,7 +35,7 @@ function runNode(args, label) {
 }
 
 const tests = (await collectTests(root)).sort();
-const serverConditionTests = tests.filter((file) => file !== pdfTest);
+const serverConditionTests = tests.filter((file) => !pdfTests.includes(file) && file !== offlinePdfMatrixTest && !standardRuntimeTests.includes(file));
 runNode([
   "--conditions=react-server",
   "--import",
@@ -42,14 +44,17 @@ runNode([
   "--test-concurrency=1",
   ...serverConditionTests,
 ], "Non-integration test suite");
+runNode(["--import", "tsx", "--test", ...standardRuntimeTests], "Large-exam assembly and PDF tests");
+runNode(["--import", "tsx", "--test", offlinePdfMatrixTest], "Offline candidate and marking PDF matrix");
 
 // React DOM's server renderer is intentionally unavailable under the global
 // react-server condition. Bundle this TSX test as ESM so React-PDF and
 // react-dom/server resolve their normal Node server exports on every platform.
 const generatedDirectory = path.join(root, ".next", "test");
-const generatedPdfTest = path.join(generatedDirectory, "pdf.test.mjs");
 await mkdir(generatedDirectory, { recursive: true });
-try {
+for (const pdfTest of pdfTests) {
+  const generatedPdfTest = path.join(generatedDirectory, path.basename(pdfTest).replace(/\.tsx$/, ".mjs"));
+  try {
   await build({
     absWorkingDir: root,
     bundle: true,
@@ -62,6 +67,7 @@ try {
     tsconfig: path.join(root, "tsconfig.json"),
   });
   runNode(["--test", "--test-concurrency=1", generatedPdfTest], "PDF renderer test suite");
-} finally {
-  await rm(generatedPdfTest, { force: true });
+  } finally {
+    await rm(generatedPdfTest, { force: true });
+  }
 }

@@ -1,0 +1,78 @@
+▲ Next.js 16.4.3 (webpack)
+- Environments: .env.local
+⚠ Warning: Next.js ignored package-lock.json in C:\Users\USER because it is outside the current Git repository (C:\Users\USER\Documents\exam-generator-client1).
+ To use this directory, set `outputFileTracingRoot` in your Next.js config.
+
+✓ Running next.config.ts took 498ms
+- Experiments (use with caution):
+  · cpus: 1
+  · proxyClientMaxBodySize: "70mb"
+  · serverActions
+  ⨯ useTypeScriptCli
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 67s
+  Running TypeScript ...
+  Finished TypeScript in 32.3s ...
+  Collecting page data using 1 worker ...
+  Generating static pages using 1 worker (0/29) ...
+  Generating static pages using 1 worker (7/29) 
+  Generating static pages using 1 worker (14/29) 
+  Generating static pages using 1 worker (21/29) 
+✓ Generating static pages using 1 worker (29/29) in 5.0s
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /admin
+├ ƒ /admin/curriculum
+├ ƒ /admin/exams/[id]/provenance
+├ ƒ /admin/grades
+├ ƒ /admin/settings
+├ ƒ /admin/subjects
+├ ƒ /admin/teachers
+├ ƒ /admin/textbooks
+├ ƒ /api/auth/[...all]
+├ ƒ /api/exams/[id]/pdf
+├ ƒ /api/health
+├ ƒ /api/payments/mpesa/callback
+├ ƒ /api/teacher-notes/[id]
+├ ƒ /api/teacher/branding/badge
+├ ƒ /api/teacher/generation-progress
+├ ƒ /api/teacher/sba/[id]/pdf
+├ ƒ /api/teacher/sba/records/[id]/assets/[assetId]
+├ ƒ /api/teacher/sba/records/[id]/pdf
+├ ƒ /api/teacher/scan-to-exam/[sessionId]/crops/[cropId]
+├ ƒ /api/teacher/scan-to-exam/[sessionId]/pages/[pageId]
+├ ƒ /auth/callback
+├ ○ /forgot-password
+├ ○ /login
+├ ƒ /reset-password
+├ ○ /signup
+├ ƒ /teacher/branding
+├ ƒ /teacher/dashboard
+├ ƒ /teacher/exams
+├ ƒ /teacher/exams/[id]
+├ ƒ /teacher/exams/[id]/edit
+├ ƒ /teacher/exams/[id]/marking-scheme
+├ ƒ /teacher/exams/new
+├ ƒ /teacher/notes
+├ ƒ /teacher/profile
+├ ƒ /teacher/question-bank
+├ ƒ /teacher/question-bank/[id]
+├ ƒ /teacher/sba
+├ ƒ /teacher/sba/[id]
+├ ƒ /teacher/sba/[id]/edit
+├ ƒ /teacher/sba/new
+├ ƒ /teacher/sba/records/[id]
+├ ƒ /teacher/scan-to-exam
+└ ƒ /teacher/transactions
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

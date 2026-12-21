@@ -105,8 +105,8 @@ export function StepClassDetails({
             ))}
           </select>
           <p className="mt-1.5 text-xs font-normal text-foreground/65">
-            Only Grades 1–9 and Forms 1–4 with active curriculum are available for
-            new exams.
+            Senior School subjects can be selected before their curriculum and
+            textbook sources are loaded.
           </p>
         </div>
       </div>

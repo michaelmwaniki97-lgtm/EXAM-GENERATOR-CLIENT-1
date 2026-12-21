@@ -2,6 +2,7 @@ import type {
   BlueprintInput,
   QuestionFamily,
 } from "./types.ts";
+import { isTeacherDefinedCbcComponent } from "../assessment/rules.ts";
 
 export type QuestionFamilyDefinition = {
   family: QuestionFamily;
@@ -20,6 +21,8 @@ export type ProfileGroup = {
   families: QuestionFamily[];
   exactMarks?: number;
   exactQuestionCount?: number;
+  itemMarks?: readonly number[];
+  itemParts?: readonly (readonly import("../assessment/question-hierarchy.ts").QuestionPartContract[] | null)[];
   fixedFamilyCounts?: Partial<Record<QuestionFamily, number>>;
   instructions?: readonly string[];
 };
@@ -245,7 +248,7 @@ export function resolveSubjectBlueprintProfile(
   if (input.assessmentProfile.sections.length) {
     return {
       id: input.assessmentProfile.profileId,
-      practical: input.component?.componentType === "PRACTICAL",
+      practical: input.component?.deliveryMode === "PRACTICAL",
       groups: [...input.assessmentProfile.sections]
         .sort((a, b) => a.order - b.order)
         .map((section) => ({
@@ -258,6 +261,8 @@ export function resolveSubjectBlueprintProfile(
           ...(section.questionCount?.exact === undefined
             ? {}
             : { exactQuestionCount: section.questionCount.exact }),
+          ...(section.itemMarks ? { itemMarks: section.itemMarks } : {}),
+          ...(section.itemParts ? { itemParts: section.itemParts } : {}),
           ...(section.fixedFamilyCounts
             ? { fixedFamilyCounts: section.fixedFamilyCounts }
             : {}),
@@ -265,9 +270,9 @@ export function resolveSubjectBlueprintProfile(
         })),
     };
   }
-  if (input.component?.componentType === "PRACTICAL") {
+  if (input.component?.deliveryMode === "PRACTICAL") {
     return {
-      id: `science-practical-${input.component.paperCode}`,
+      id: `science-practical-${isTeacherDefinedCbcComponent(input.component) ? input.component.id : input.component.paperCode}`,
       practical: true,
       groups: [
         group("Practical task planning", "Plan safe, teacher-reviewed practical task intents without procedures.", 1, [
@@ -283,7 +288,7 @@ export function resolveSubjectBlueprintProfile(
     };
   }
 
-  const componentProfile = input.component
+  const componentProfile = input.component && !isTeacherDefinedCbcComponent(input.component)
     ? COMPONENT_PROFILES[input.component.paperCode]
     : null;
   const profile = componentProfile ?? standardProfile(input);

@@ -8,6 +8,10 @@ import { PrintButton } from "@/components/exam-document/print-button";
 import { PaymentPanel } from "@/components/payments/payment-panel";
 import { getExamDownloadEntitlement } from "@/lib/payments/server";
 import { paymentProviderState } from "@/lib/payments/provider-config";
+import { getTeacherExamReadRepository } from "@/lib/exam-read";
+import { MarkingRetryButton } from "@/components/exam-editor/marking-retry-button";
+import { getDatabaseBackendName } from "@/lib/db/config";
+import { withTrustedTransaction } from "@/lib/db/postgres-client";
 
 export default async function ExamDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params; if (!UUID_PATTERN.test(id)) notFound();
@@ -27,9 +31,23 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ id:
   }
   const entitlement = await getExamDownloadEntitlement(id);
   const provider = paymentProviderState();
+  const editable = await (await getTeacherExamReadRepository()).getTeacherExamForEditing(id);
+  const initialMarking = editable?.content.meta.markingFailureReason === "not_started" && getDatabaseBackendName() === "postgres"
+    ? await withTrustedTransaction(async client => (await client.query<{ count: string }>("select count(*)::text as count from public.ai_operation_reservations where teacher_id=$1 and target_exam_id=$2 and target_slot_id='__marking_scheme__'", [editable.teacher_id, id])).rows[0]?.count === "0")
+    : false;
+  let candidateIssue: string | null = null;
+  try { await loadCanonicalExamDocument(id, "student", { requireCandidateReady: true }); }
+  catch (error) { candidateIssue = error instanceof ExamDocumentAccessError ? error.message : "The candidate paper needs review before export."; }
+  let packageIssue: string | null = null;
+  try { await loadCanonicalExamDocument(id, "marking"); }
+  catch (error) { packageIssue = error instanceof ExamDocumentAccessError && error.status === 422
+    ? error.message : "The marking scheme could not be verified. Review it before payment or download."; }
+  if (initialMarking) packageIssue = "The marking scheme has not been generated yet.";
   return <div className={`flex flex-col gap-5 ${entitlement.allowed ? "" : "unpaid-exam-preview"}`}>
-    <div className="flex flex-wrap items-center justify-between gap-3 print:hidden"><Link href="/teacher/exams" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-foreground/65 hover:text-foreground md:min-h-0"><ArrowLeft size={16} aria-hidden="true"/>Back to my exams</Link><div className="flex flex-wrap gap-2">{entitlement.allowed&&<><PrintButton/><a href={`/api/exams/${id}/pdf`} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover md:min-h-0"><Download size={16} aria-hidden="true"/>Download exam PDF</a></>}<Link href={`/teacher/exams/${id}/marking-scheme`} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold md:min-h-0"><ClipboardCheck size={16} aria-hidden="true"/>Marking scheme</Link></div></div>
-    {!entitlement.allowed&&entitlement.price!==null&&<PaymentPanel examId={id} price={entitlement.price} configured={provider.configured}/>}
+    <div className="flex flex-wrap items-center justify-between gap-3 print:hidden"><Link href="/teacher/exams" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-foreground/65 hover:text-foreground md:min-h-0"><ArrowLeft size={16} aria-hidden="true"/>Back to my exams</Link><div className="flex flex-wrap gap-2">{entitlement.allowed&&!candidateIssue&&<><PrintButton/><a href={`/api/exams/${id}/pdf`} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover md:min-h-0"><Download size={16} aria-hidden="true"/>Download exam PDF</a></>}<Link href={`/teacher/exams/${id}/edit`} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold md:min-h-0">Edit exam</Link>{!packageIssue&&<Link href={`/teacher/exams/${id}/marking-scheme`} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold md:min-h-0"><ClipboardCheck size={16} aria-hidden="true"/>Marking scheme</Link>}</div></div>
+    {candidateIssue&&<p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900">{candidateIssue} <Link href={`/teacher/exams/${id}/edit`} className="font-semibold underline">Review the questions</Link>.</p>}
+    {packageIssue&&<div role="alert" className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><p>{packageIssue} {candidateIssue ? "Correct the flagged question before candidate export." : "The candidate paper remains available for review and export after payment."} <Link href={`/teacher/exams/${id}/edit`} className="font-semibold underline">Open the teacher editor</Link>.</p>{editable?.content.meta.markingStatus === "needs_attention" && !candidateIssue && <MarkingRetryButton examId={id} revision={editable.revision} initial={initialMarking}/>}</div>}
+    {!entitlement.allowed&&entitlement.price!==null&&!candidateIssue&&<PaymentPanel examId={id} price={entitlement.price} configured={provider.configured}/>}
     {!entitlement.allowed&&<p className="unpaid-print-notice hidden">Payment is required before printing or downloading this exam package.</p>}
     <ExamDocumentView document={document}/>
   </div>;

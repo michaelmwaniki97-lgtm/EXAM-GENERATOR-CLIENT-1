@@ -67,15 +67,16 @@ test("rich content rendering uses only deterministic React and declarative SVG p
 test("stored exam and marking views validate rich JSON and fail with a controlled message", () => {
   for (const source of [examView, markingView]) {
     assert.match(source, /loadCanonicalExamDocument/);
-    assert.match(source, /unsupported or invalid stored content/);
     assert.match(source, /error instanceof ExamDocumentAccessError/);
     assert.match(source, /unexpected server error/);
     assert.doesNotMatch(source, /message:\s*error\.message/);
     assert.doesNotMatch(source, /JSON\.stringify\(exam\.content\)/);
   }
+  assert.match(examView, /unsupported or invalid stored content/);
+  assert.match(markingView, /status !== 422\) notFound\(\);[\s\S]*?\{error\.message\}/);
   assert.match(documentLoader, /buildExamDocument/);
   assert.match(documentLoader, /getDocumentAccessMetadata\(id\)/);
-  assert.match(documentLoader, /getAuthorizedExamDocument\(id, kind === "marking"\)/);
+  assert.match(documentLoader, /getAuthorizedExamDocument\(id, kind === "marking" \|\| options\.requirePaid === true\)/);
   assert.ok(documentLoader.indexOf("getDocumentAccessMetadata(id)") < documentLoader.indexOf("getAuthorizedExamDocument(id"));
   assert.match(documentLoader, /error\.message === INVALID_STORED_CONTENT_MESSAGE/);
   assert.match(documentLoader, /throw error/);
@@ -86,12 +87,10 @@ test("stored exam and marking views validate rich JSON and fail with a controlle
 test("exam pages do not label unexpected loader failures as invalid stored content", () => {
   for (const source of [examView, markingView]) {
     const accessBranch = source.indexOf("if (error instanceof ExamDocumentAccessError)");
-    const invalidContent = source.indexOf("unsupported or invalid stored content", accessBranch);
-    const unexpectedBranch = source.indexOf("console.error", invalidContent);
+    const unexpectedBranch = source.indexOf("console.error", accessBranch);
     const retryMessage = source.indexOf("Please try again", unexpectedBranch);
     assert.ok(accessBranch >= 0);
-    assert.ok(invalidContent > accessBranch);
-    assert.ok(unexpectedBranch > invalidContent);
+    assert.ok(unexpectedBranch > accessBranch);
     assert.ok(retryMessage > unexpectedBranch);
   }
   assert.match(documentLoader, /error\.message === INVALID_STORED_CONTENT_MESSAGE/);

@@ -1,0 +1,11 @@
+import Link from "next/link";
+import { markAllTeacherNotificationsRead, markTeacherNotificationRead } from "@/app/actions/teacher-workspace";
+import { getTeacherNotifications } from "@/lib/teacher-workspace/repository";
+import { requireTeacherWorkspace } from "@/lib/teacher-workspace/context";
+
+export default async function TeacherNotificationsPage() {
+  const {teacherId}=await requireTeacherWorkspace();
+  const items=await getTeacherNotifications(teacherId);
+  const unread=items.filter(item=>!item.read).length;
+  return <div className="teacher-page space-y-6"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-medium text-accent">Teacher account</p><h2 className="mt-1 text-2xl font-bold">Notification centre</h2><p className="mt-1 text-sm text-foreground/65">Published announcements, completed work and failures that need attention.</p></div>{unread>0&&<form action={markAllTeacherNotificationsRead}><button className="min-h-10 rounded-lg border border-border px-3 text-sm font-semibold">Mark all as read</button></form>}</div><div className="overflow-hidden rounded-lg border border-border bg-card">{items.length===0?<p className="p-8 text-sm text-foreground/65">No announcements or completed jobs yet. There are no activity notifications to clear.</p>:<ul className="divide-y divide-border">{items.map(item=><li key={item.key} className={`flex flex-wrap items-start gap-4 p-5 ${item.read?"":"bg-accent/[0.04]"}`}><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-accent">{item.kind}</span>{!item.read&&<span className="teacher-state"><i aria-hidden="true"/>Unread</span>}</div><h3 className="mt-1 font-semibold">{item.title}</h3><p className="mt-1 text-sm text-foreground/70">{item.body}</p><p className="mt-2 text-xs text-foreground/50">{new Date(item.occurredAt).toLocaleString("en-KE")}</p></div><div className="flex gap-3"><Link href={item.href} className="min-h-10 py-2 text-sm font-semibold text-accent underline">Open</Link>{!item.read&&<form action={markTeacherNotificationRead.bind(null,item.key)}><button className="min-h-10 rounded-lg border border-border px-3 text-sm">Mark read</button></form>}</div></li>)}</ul>}</div></div>;
+}

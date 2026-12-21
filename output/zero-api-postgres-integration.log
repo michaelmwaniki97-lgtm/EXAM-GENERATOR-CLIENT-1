@@ -1,0 +1,517 @@
+
+> exam-generator@0.1.0 test:postgres-integration
+> node --env-file=.env.local scripts/run-postgres-integration-tests.mjs
+
+FAIL lib\admin-reporting\postgres-admin-reporting.integration.test.ts
+(node:28032) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/admin-reporting/postgres-admin-reporting.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ direct PostgreSQL admin reporting preserves counts, dependencies, metadata, and denial (569.0592ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1272.7186
+
+✖ failing tests:
+
+test at lib\admin-reporting\postgres-admin-reporting.integration.test.ts:11:1
+✖ direct PostgreSQL admin reporting preserves counts, dependencies, metadata, and denial (569.0592ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/admin-reporting/postgres-admin-reporting.integration.test.ts:84:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /permission denied/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+PASS lib\ai\generation-checkpoint.integration.test.ts
+PASS lib\ai\paper-only-postgres.integration.test.ts
+FAIL lib\app-settings-read\postgres-app-settings-read.integration.test.ts
+(node:38784) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/app-settings-read/postgres-app-settings-read.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ direct PostgreSQL setting read preserves trusted access, values, bounds, and failures (749.408ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1281.1616
+
+✖ failing tests:
+
+test at lib\app-settings-read\postgres-app-settings-read.integration.test.ts:13:1
+✖ direct PostgreSQL setting read preserves trusted access, values, bounds, and failures (749.408ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/app-settings-read/postgres-app-settings-read.integration.test.ts:60:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /permission denied/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+FAIL lib\app-settings-write\postgres-app-settings-write.integration.test.ts
+(node:16964) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/app-settings-write/postgres-app-settings-write.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ direct PostgreSQL price upsert preserves admin RLS, JSON shape, conflict update, and timestamps (236.5979ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 685.881
+
+✖ failing tests:
+
+test at lib\app-settings-write\postgres-app-settings-write.integration.test.ts:11:1
+✖ direct PostgreSQL price upsert preserves admin RLS, JSON shape, conflict update, and timestamps (236.5979ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/app-settings-write/postgres-app-settings-write.integration.test.ts:54:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /permission denied/i,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+PASS lib\assessment\sba-postgres.integration.test.ts
+PASS lib\better-auth\application-bridge.integration.test.ts
+PASS lib\better-auth\auth-import.integration.test.ts
+PASS lib\better-auth\credential-runtime.integration.test.ts
+PASS lib\better-auth\password-recovery-runtime.integration.test.ts
+PASS lib\better-auth\postgres-foundation.integration.test.ts
+FAIL lib\catalog-write\postgres-catalog-write.integration.test.ts
+(node:30796) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/catalog-write/postgres-catalog-write.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ direct PostgreSQL catalog writes preserve CRUD, RLS, constraints, and read-after-write parity (758.1021ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1366.1141
+
+✖ failing tests:
+
+test at lib\catalog-write\postgres-catalog-write.integration.test.ts:12:1
+✖ direct PostgreSQL catalog writes preserve CRUD, RLS, constraints, and read-after-write parity (758.1021ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/catalog-write/postgres-catalog-write.integration.test.ts:67:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /permission denied/i,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+FAIL lib\catalog\postgres-catalog.integration.test.ts
+(node:31132) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/catalog/postgres-catalog.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ direct PostgreSQL catalog preserves authenticated contracts (336.7681ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 924.5413
+
+✖ failing tests:
+
+test at lib\catalog\postgres-catalog.integration.test.ts:9:1
+✖ direct PostgreSQL catalog preserves authenticated contracts (336.7681ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/catalog/postgres-catalog.integration.test.ts:44:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /permission denied/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+FAIL lib\curriculum-read\postgres-curriculum.integration.test.ts
+(node:12664) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/curriculum-read/postgres-curriculum.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ direct PostgreSQL curriculum preserves scoped CBC and Form hierarchy contracts (487.0987ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1002.2015
+
+✖ failing tests:
+
+test at lib\curriculum-read\postgres-curriculum.integration.test.ts:9:1
+✖ direct PostgreSQL curriculum preserves scoped CBC and Form hierarchy contracts (487.0987ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/curriculum-read/postgres-curriculum.integration.test.ts:75:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /permission denied/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+FAIL lib\curriculum-write\postgres-curriculum-write.integration.test.ts
+(node:12016) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/curriculum-write/postgres-curriculum-write.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ direct PostgreSQL curriculum writes preserve hierarchy CRUD, RLS, constraints, and read parity (1154.3319ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1681.0816
+
+✖ failing tests:
+
+test at lib\curriculum-write\postgres-curriculum-write.integration.test.ts:12:1
+✖ direct PostgreSQL curriculum writes preserve hierarchy CRUD, RLS, constraints, and read parity (1154.3319ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/curriculum-write/postgres-curriculum-write.integration.test.ts:128:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /permission denied/i,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+FAIL lib\db\postgres-rpc.integration.test.ts
+(node:20848) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/db/postgres-rpc.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ direct PostgreSQL adapter preserves all 13 RPC contracts and identity boundaries (641.3998ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1134.6988
+
+✖ failing tests:
+
+test at lib\db\postgres-rpc.integration.test.ts:14:1
+✖ direct PostgreSQL adapter preserves all 13 RPC contracts and identity boundaries (641.3998ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/db/postgres-rpc.integration.test.ts:58:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /permission denied/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+PASS lib\exam-read\postgres-exam-document.integration.test.ts
+PASS lib\exam-read\postgres-exam-read.integration.test.ts
+PASS lib\grounding\section-drafts.integration.test.ts
+FAIL lib\identity-read\postgres-identity-read.integration.test.ts
+(node:26252) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/identity-read/postgres-identity-read.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ direct PostgreSQL identity reads preserve self mapping, role precedence, and cross-role denial (522.9895ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 956.9426
+
+✖ failing tests:
+
+test at lib\identity-read\postgres-identity-read.integration.test.ts:11:1
+✖ direct PostgreSQL identity reads preserve self mapping, role precedence, and cross-role denial (522.9895ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/identity-read/postgres-identity-read.integration.test.ts:55:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /permission denied/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+PASS lib\payment-attempt-read\postgres-payment-attempt-read.integration.test.ts
+FAIL lib\payment-entitlement\postgres-payment-entitlement.integration.test.ts
+(node:20496) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/payment-entitlement/postgres-payment-entitlement.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ direct PostgreSQL entitlement preserves canonical paid existence, ownership, and provider neutrality (381.706ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 839.6592
+
+✖ failing tests:
+
+test at lib\payment-entitlement\postgres-payment-entitlement.integration.test.ts:12:1
+✖ direct PostgreSQL entitlement preserves canonical paid existence, ownership, and provider neutrality (381.706ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/payment-entitlement/postgres-payment-entitlement.integration.test.ts:71:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /permission denied/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+FAIL lib\payment-reporting\postgres-payment-reporting.integration.test.ts
+(node:36696) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/payment-reporting/postgres-payment-reporting.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ direct PostgreSQL reporting preserves isolation, status history, revenue, and role denial (354.9229ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 831.9948
+
+✖ failing tests:
+
+test at lib\payment-reporting\postgres-payment-reporting.integration.test.ts:12:1
+✖ direct PostgreSQL reporting preserves isolation, status history, revenue, and role denial (354.9229ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/payment-reporting/postgres-payment-reporting.integration.test.ts:81:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /permission denied/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+PASS lib\payment-state-write\postgres-payment-state-write.integration.test.ts
+PASS lib\question-bank\postgres-question-bank-v1-lifecycle.integration.test.ts
+PASS lib\question-bank\postgres-question-bank.integration.test.ts
+PASS lib\scan-to-exam\archive.integration.test.ts
+PASS lib\scan-to-exam\collection.integration.test.ts
+FAIL lib\scan-to-exam\grounding-persistence.integration.test.ts
+✖ reviewed scan persists through the full generation RPC while forged scope, hash, selection, and revision fail (8.3719ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 683.1366
+
+✖ failing tests:
+
+test at lib\scan-to-exam\grounding-persistence.integration.test.ts:2:1046
+✖ reviewed scan persists through the full generation RPC while forged scope, hash, selection, and revision fail (8.3719ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  '55434' !== '55433'
+  
+      at TestContext.<anonymous> (C:\Users\USER\Documents\exam-generator-client1\lib\scan-to-exam\grounding-persistence.integration.test.ts:11:10)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '55434',
+    expected: '55433',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+PASS lib\scan-to-exam\local-ocr.integration.test.ts
+PASS lib\scan-to-exam\repository.integration.test.ts
+FAIL lib\teacher-notes\notes-schema.integration.test.ts
+✖ Teaching Notes migration permits private owner reads and rejects other teachers (161.6049ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7566.4976
+
+✖ failing tests:
+
+test at lib\teacher-notes\notes-schema.integration.test.ts:2:1259
+✖ Teaching Notes migration permits private owner reads and rejects other teachers (161.6049ms)
+  Error [DatabaseRpcError]: Choose a class and subject with active curriculum.
+      at transaction (C:\Users\USER\Documents\exam-generator-client1\lib\db\postgres-client.ts:69:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async NotesRepository.create (C:\Users\USER\Documents\exam-generator-client1\lib\teacher-notes\repository.ts:62:9)
+      at async TestContext.<anonymous> (C:\Users\USER\Documents\exam-generator-client1\lib\teacher-notes\notes-schema.integration.test.ts:27:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    code: undefined
+  }
+FAIL lib\teacher-profile-write\postgres-teacher-profile-write.integration.test.ts
+(node:21180) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/teacher-profile-write/postgres-teacher-profile-write.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ direct PostgreSQL profile update preserves self-only RLS, nullable fields, and read-after-write (316.9115ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 931.3049
+
+✖ failing tests:
+
+test at lib\teacher-profile-write\postgres-teacher-profile-write.integration.test.ts:11:1
+✖ direct PostgreSQL profile update preserves self-only RLS, nullable fields, and read-after-write (316.9115ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/teacher-profile-write/postgres-teacher-profile-write.integration.test.ts:51:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /permission denied/i,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+FAIL lib\textbook-read\postgres-textbook-read.integration.test.ts
+(node:29304) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/textbook-read/postgres-textbook-read.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ direct PostgreSQL textbook reads preserve scope, readiness, privacy, and role boundaries (1029.6974ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1497.7896
+
+✖ failing tests:
+
+test at lib\textbook-read\postgres-textbook-read.integration.test.ts:12:1
+✖ direct PostgreSQL textbook reads preserve scope, readiness, privacy, and role boundaries (1029.6974ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/textbook-read/postgres-textbook-read.integration.test.ts:109:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /permission denied/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+PASS lib\textbook-workflow\postgres-textbook-workflow.integration.test.ts
+PASS lib\textbooks\visual-evidence-postgres.integration.test.ts
+PASS lib\better-auth\finalization.integration.test.ts
+PASS lib\better-auth\identity-cutover.integration.test.ts
+PASS lib\better-auth\rollback-window.integration.test.ts
+PASS lib\better-auth\traffic-cutover.integration.test.ts
+{
+  "database": "exam_generator_ci_test",
+  "files": 40,
+  "passedFiles": 25,
+  "failedFiles": 15,
+  "blockedFiles": 0,
+  "tests": 40,
+  "passed": 24,
+  "failed": 15,
+  "blocked": 0,
+  "skipped": 1,
+  "failedFileNames": [
+    "lib/admin-reporting/postgres-admin-reporting.integration.test.ts",
+    "lib/app-settings-read/postgres-app-settings-read.integration.test.ts",
+    "lib/app-settings-write/postgres-app-settings-write.integration.test.ts",
+    "lib/catalog-write/postgres-catalog-write.integration.test.ts",
+    "lib/catalog/postgres-catalog.integration.test.ts",
+    "lib/curriculum-read/postgres-curriculum.integration.test.ts",
+    "lib/curriculum-write/postgres-curriculum-write.integration.test.ts",
+    "lib/db/postgres-rpc.integration.test.ts",
+    "lib/identity-read/postgres-identity-read.integration.test.ts",
+    "lib/payment-entitlement/postgres-payment-entitlement.integration.test.ts",
+    "lib/payment-reporting/postgres-payment-reporting.integration.test.ts",
+    "lib/scan-to-exam/grounding-persistence.integration.test.ts",
+    "lib/teacher-notes/notes-schema.integration.test.ts",
+    "lib/teacher-profile-write/postgres-teacher-profile-write.integration.test.ts",
+    "lib/textbook-read/postgres-textbook-read.integration.test.ts"
+  ],
+  "blockedFileNames": []
+}

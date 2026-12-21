@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { ExamBlueprint } from "../blueprint/types.ts";
-import { describeGroundingProvenanceViolations, describeViolations, generateExamWithCompletion, type GeneratedExam } from "./generation-core.ts";
+import { assembleServerQuestions, describeGroundingProvenanceViolations, describeViolations, generateExamWithCompletion, type GeneratedExam } from "./generation-core.ts";
 import { describeSemanticViolations } from "./semantic-quality.ts";
 
 function blueprint(family: "data_graph_interpretation" | "creative_composition" = "data_graph_interpretation"): ExamBlueprint {
@@ -73,6 +73,29 @@ test("authorized RAG provenance is pinned to supplied private chunks without per
   assert.match(describeGroundingProvenanceViolations(exam, context).join(" "), /not pinned/);
 });
 
+test("a cumulative passage must identify the authorized textbook for its own source grade", () => {
+  const exam = richExam();
+  exam.sections[0].questions[0].stimuli = [{ type: "passage", id: "earlier-grade-extract", content: "A short source excerpt.", sourceType: "authorized_textbook", provenance: { textbookId: "book-7", documentId: "doc-7", chunkIds: ["chunk-7"] } }];
+  const context = { textbookId: "book-9", chunks: [
+    { chunkId: "chunk-7", documentId: "doc-7", textbookId: "book-7", gradeId: "grade-7", pageStart: 1, pageEnd: 1, text: "Grade 7 evidence" },
+    { chunkId: "chunk-9", documentId: "doc-9", textbookId: "book-9", gradeId: "grade-9", pageStart: 1, pageEnd: 1, text: "Grade 9 evidence" },
+  ] };
+  assert.deepEqual(describeGroundingProvenanceViolations(exam, context), []);
+  exam.sections[0].questions[0].stimuli[0].provenance!.textbookId = "book-9";
+  assert.match(describeGroundingProvenanceViolations(exam, context).join(" "), /not pinned/);
+});
+
+test("only an authorized retrieved textbook visual can become a question resource", () => {
+  const visual = { textbookId: "book-1", documentId: "doc-1", visualRegionId: "visual-1", page: 7, bounds: { x: 1, y: 2, width: 3, height: 4 }, sourceType: "vector_drawing" as const, extractionMethod: "pdfjs_operator_list" as const, nearbyText: [], hierarchyPath: [], confidence: {}, evidence: [], relevanceScore: 4, relevanceReason: "caption_or_nearby_text" as const };
+  const sections = assembleServerQuestions(blueprint(), { "slot-01": { text: "Use the textbook visual reference to identify the trend.", topic: "Interpretation", selectedVisualId: "visual-1" } }, { visuals: [visual] });
+  const question = sections[0].questions[0];
+  assert.equal(question.resources?.[0]?.payload.kind, "textbook_visual_evidence");
+  assert.deepEqual(question.resourceReferences, [{ resourceId: "textbook-visual-1" }]);
+  assert.deepEqual(question.markingResourceReferences, [{ resourceId: "textbook-visual-1" }]);
+  assert.deepEqual(describeGroundingProvenanceViolations({ instructions: "", sections, marking_scheme: [] }, { textbookId: "book-1", chunks: [], visuals: [visual] }), []);
+  assert.throws(() => assembleServerQuestions(blueprint(), { "slot-01": { text: "Use a visual.", topic: "Interpretation", selectedVisualId: "invented" } }, { visuals: [visual] }), /authorized retrieval context/);
+});
+
 function semanticResource(text: string, stimuli?: Array<{ type: string }>, markingText?: string) {
   return describeSemanticViolations({ sections: [{ questions: [{ slotId: "slot", text, marks: 2, type: "structured", questionFamily: "structured_response", ...(stimuli ? { stimuli } : {}) }] }], marking_scheme: [{ slotId: "slot", answer: markingText ?? "A substantive answer.", marking_notes: "Award for the specific correct response.", allocations: [{ label: "Identifies the required feature", marks: 2 }] }] });
 }
@@ -102,4 +125,10 @@ test("inline data supports marking references without excusing missing attachmen
     assert.match(semanticResource(question, undefined, `From the ${resource}, the data gives 18.`).join(" "), /not validly attached/);
   }
   assert.match(semanticResource("Find the mean from the data. (4 marks)", undefined, "From the data, the mean is 18.").join(" "), /not validly attached/);
+});
+
+test("transformation image of a point is not a phantom picture, but an image shown below is", () => {
+  const question = "Triangle ABC has vertex A(1, 2). It is reflected in the y-axis. What are the coordinates of A'?";
+  assert.deepEqual(semanticResource(question, undefined, "Award one mark for identifying the image of A under reflection: (-1, 2)."), []);
+  assert.match(semanticResource(question, undefined, "According to the image shown below, A' is (-1, 2).").join(" "), /not validly attached/);
 });

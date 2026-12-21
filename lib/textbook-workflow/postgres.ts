@@ -38,8 +38,8 @@ export class PostgresTextbookWorkflowRepository implements TextbookWorkflowRepos
       const result = await client.query(
         `update public.textbook_documents set processing_status='ready', processing_error=null, page_count=$2,
           extracted_character_count=$3, chunk_count=$4, embedding_model=$5, embedding_dimension=$6,
-          processed_at=$7::timestamptz, updated_at=$8::timestamptz where id=$1::uuid`,
-        [id,metadata.page_count,metadata.extracted_character_count,metadata.chunk_count,metadata.embedding_model,metadata.embedding_dimension,metadata.processed_at,metadata.updated_at]);
+          processed_at=$7::timestamptz, updated_at=$8::timestamptz, outline_metadata=$9::jsonb where id=$1::uuid`,
+        [id,metadata.page_count,metadata.extracted_character_count,metadata.chunk_count,metadata.embedding_model,metadata.embedding_dimension,metadata.processed_at,metadata.updated_at,JSON.stringify(metadata.outline_metadata ?? {})]);
       if (result.rowCount !== 1) throw new Error("Could not finalize textbook processing.");
     });
   }

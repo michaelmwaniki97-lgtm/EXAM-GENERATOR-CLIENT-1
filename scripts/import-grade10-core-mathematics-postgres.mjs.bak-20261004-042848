@@ -1,0 +1,444 @@
+import fs from "node:fs";
+import path from "node:path";
+import pg from "pg";
+
+import {
+  validateCurriculumDocument
+} from "./validate-curriculum-data.mjs";
+
+import {
+  buildCurriculumImportPlan
+} from "./lib/curriculum-import-plan.mjs";
+
+const APPLY =
+  process.argv.includes("--apply");
+
+const candidatePath =
+  path.resolve(
+    "curriculum/official/grade-10-core-mathematics.json"
+  );
+
+const connectionString =
+  process.env.LOCAL_DATABASE_ADMIN_URL ??
+  process.env.DATABASE_URL;
+
+if (!connectionString) {
+  throw new Error(
+    "No LOCAL_DATABASE_ADMIN_URL or DATABASE_URL found."
+  );
+}
+
+function assert(condition, message) {
+  if (!condition) {
+    throw new Error(message);
+  }
+}
+
+async function getContextForeignKey(client) {
+  const result = await client.query(`
+    select
+      ccu.table_schema as foreign_schema,
+      ccu.table_name as foreign_table,
+      ccu.column_name as foreign_column
+    from information_schema.table_constraints tc
+    join information_schema.key_column_usage kcu
+      on tc.constraint_name = kcu.constraint_name
+     and tc.constraint_schema = kcu.constraint_schema
+    join information_schema.constraint_column_usage ccu
+      on ccu.constraint_name = tc.constraint_name
+     and ccu.constraint_schema = tc.constraint_schema
+    where tc.constraint_type = 'FOREIGN KEY'
+      and tc.table_schema = 'public'
+      and tc.table_name = 'strands'
+      and kcu.column_name = 'context_id'
+    limit 1
+  `);
+
+  return result.rows[0] ?? null;
+}
+
+async function main() {
+  console.log(
+    "=== TARGETED GRADE 10 CORE MATHEMATICS IMPORT ==="
+  );
+
+  console.log(
+    APPLY
+      ? "MODE: APPLY"
+      : "MODE: DRY RUN"
+  );
+
+  assert(
+    fs.existsSync(candidatePath),
+    `Candidate missing: ${candidatePath}`
+  );
+
+  const document =
+    JSON.parse(
+      fs.readFileSync(
+        candidatePath,
+        "utf8"
+      )
+    );
+
+  const errors =
+    validateCurriculumDocument(
+      document
+    );
+
+  assert(
+    errors.length === 0,
+    "Candidate validation failed:\n" +
+      errors.join("\n")
+  );
+
+  const client =
+    new pg.Client({
+      connectionString
+    });
+
+  await client.connect();
+
+  try {
+    const [
+      subjectsResult,
+      gradesResult
+    ] = await Promise.all([
+      client.query(`
+        select id, name
+        from public.subjects
+        order by name
+      `),
+
+      client.query(`
+        select id, name
+        from public.grades
+        order by sort_order, name
+      `)
+    ]);
+
+    const plan =
+      buildCurriculumImportPlan({
+        entries: [
+          {
+            file: candidatePath,
+            document
+          }
+        ],
+
+        unavailableRecords: [],
+
+        liveSubjects:
+          subjectsResult.rows,
+
+        liveGrades:
+          gradesResult.rows,
+
+        preconditions: {
+          target:
+            "grade-10-core-mathematics",
+
+          generated_at:
+            new Date().toISOString()
+        }
+      });
+
+    assert(
+      plan.contexts.length === 1,
+      "Expected exactly 1 context."
+    );
+
+    assert(
+      plan.strands.length === 3,
+      "Expected exactly 3 strands."
+    );
+
+    assert(
+      plan.sub_strands.length === 9,
+      "Expected exactly 9 sub-strands."
+    );
+
+    const grade10 =
+      gradesResult.rows.find(
+        (row) =>
+          row.name === "Grade 10"
+      );
+
+    const legacySubject =
+      subjectsResult.rows.find(
+        (row) =>
+          row.name === "Mathematics"
+      );
+
+    const coreSubject =
+      subjectsResult.rows.find(
+        (row) =>
+          row.name === "Core Mathematics"
+      );
+
+    assert(
+      grade10,
+      "Grade 10 missing."
+    );
+
+    assert(
+      legacySubject,
+      "Legacy Mathematics missing."
+    );
+
+    assert(
+      coreSubject,
+      "Core Mathematics missing."
+    );
+
+    const state =
+      await client.query(
+        `
+          select
+            sub.name as subject,
+            count(
+              distinct st.id
+            ) filter (
+              where st.is_active = true
+            )::int as active_strands,
+
+            count(
+              distinct tb.id
+            )::int as textbooks,
+
+            count(
+              distinct e.id
+            )::int as exams
+
+          from public.subjects sub
+
+          left join public.strands st
+            on st.subject_id = sub.id
+           and st.grade_id = $1::uuid
+
+          left join public.textbooks tb
+            on tb.subject_id = sub.id
+           and tb.grade_id = $1::uuid
+
+          left join public.exams e
+            on e.subject_id = sub.id
+           and e.grade_id = $1::uuid
+
+          where sub.id in (
+            $2::uuid,
+            $3::uuid
+          )
+
+          group by
+            sub.id,
+            sub.name
+
+          order by sub.name
+        `,
+        [
+          grade10.id,
+          legacySubject.id,
+          coreSubject.id
+        ]
+      );
+
+    console.log(
+      "\n=== CURRENT STATE ==="
+    );
+
+    console.table(
+      state.rows
+    );
+
+    const legacy =
+      state.rows.find(
+        (row) =>
+          row.subject === "Mathematics"
+      );
+
+    const core =
+      state.rows.find(
+        (row) =>
+          row.subject ===
+          "Core Mathematics"
+      );
+
+    assert(
+      legacy,
+      "Legacy Mathematics state missing."
+    );
+
+    assert(
+      core,
+      "Core Mathematics state missing."
+    );
+
+    /*
+      Accept either:
+
+      BEFORE:
+        legacy active = 5
+        legacy textbooks = 1
+        legacy exams = 0
+        core active = 0
+        core textbooks = 0
+
+      or already-applied:
+        legacy active = 0
+        legacy textbooks = 0
+        core active = 3
+        core textbooks = 1
+    */
+
+    const baselineState =
+      Number(
+        legacy.active_strands
+      ) === 5 &&
+      Number(
+        legacy.textbooks
+      ) === 1 &&
+      Number(
+        legacy.exams
+      ) === 0 &&
+      Number(
+        core.active_strands
+      ) === 0 &&
+      Number(
+        core.textbooks
+      ) === 0 &&
+      Number(
+        core.exams
+      ) === 0;
+
+    const appliedState =
+      Number(
+        legacy.active_strands
+      ) === 0 &&
+      Number(
+        legacy.textbooks
+      ) === 0 &&
+      Number(
+        core.active_strands
+      ) === 3 &&
+      Number(
+        core.textbooks
+      ) === 1 &&
+      Number(
+        core.exams
+      ) === 0;
+
+    assert(
+      baselineState ||
+      appliedState,
+      "Safety stop: Grade 10 Mathematics state differs from the verified preflight."
+    );
+
+    const contextFk =
+      await getContextForeignKey(
+        client
+      );
+
+    console.log(
+      "\n=== CONTEXT FK ==="
+    );
+
+    console.log(
+      contextFk ??
+      "No strands.context_id foreign key."
+    );
+
+    const contextColumns =
+      await client.query(`
+        select
+          column_name,
+          is_nullable,
+          column_default
+        from information_schema.columns
+        where table_schema = 'public'
+          and table_name = 'curriculum_contexts'
+        order by ordinal_position
+      `);
+
+    console.log(
+      "\n=== CURRICULUM CONTEXT TABLE ==="
+    );
+
+    if (
+      contextColumns.rows.length
+    ) {
+      console.table(
+        contextColumns.rows
+      );
+    } else {
+      console.log(
+        "No public.curriculum_contexts table."
+      );
+    }
+
+    console.log(
+      "\n=== PLANNED SWAP ==="
+    );
+
+    console.log({
+      deactivateLegacyStrands:
+        Number(
+          legacy.active_strands
+        ),
+
+      moveTextbooks:
+        Number(
+          legacy.textbooks
+        ),
+
+      activateCoreStrands:
+        plan.strands.length,
+
+      createCoreSubStrands:
+        plan.sub_strands.length,
+
+      examsToMove:
+        Number(
+          legacy.exams
+        )
+    });
+
+    if (!APPLY) {
+      console.log(
+        "\nDRY RUN COMPLETE ? DATABASE UNCHANGED."
+      );
+
+      return;
+    }
+
+    /*
+      We deliberately stop here for now.
+      The write phase gets enabled only after
+      the dry-run confirms the context schema.
+    */
+
+    throw new Error(
+      "APPLY safety lock is still enabled. " +
+      "Dry-run the script first and inspect context schema."
+    );
+
+  } finally {
+    await client.end();
+  }
+}
+
+main().catch(
+  (error) => {
+    console.error(
+      "\nTARGETED IMPORT FAILED."
+    );
+
+    console.error(
+      error instanceof Error
+        ? error.stack ??
+          error.message
+        : error
+    );
+
+    process.exitCode = 1;
+  }
+);

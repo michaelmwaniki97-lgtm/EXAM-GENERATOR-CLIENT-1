@@ -1,6 +1,6 @@
 import path from "node:path";
 
-export type SelfHostedAiProvider = "openai" | "groq" | "nvidia";
+export type SelfHostedAiProvider = "openai" | "groq" | "nvidia" | "dahl";
 export type SelfHostedPaymentEnvironment = "sandbox" | "production";
 
 export type SelfHostedRuntimeReadiness = Readonly<{
@@ -79,8 +79,8 @@ function assertSmtp(environment: Environment): void {
 }
 
 function assertAi(environment: Environment): SelfHostedAiProvider {
-  const provider = requiredChoice(environment, "AI_PROVIDER", ["openai", "groq", "nvidia"] as const);
-  const keyName = provider === "openai" ? "OPENAI_API_KEY" : provider === "groq" ? "GROQ_API_KEY" : "NVIDIA_API_KEY";
+  const provider = requiredChoice(environment, "AI_PROVIDER", ["openai", "groq", "nvidia", "dahl"] as const);
+  const keyName = provider === "dahl" ? "DAHL_API_KEY" : provider === "openai" ? "OPENAI_API_KEY" : provider === "groq" ? "GROQ_API_KEY" : "NVIDIA_API_KEY";
   required(environment, keyName);
   return provider;
 }

@@ -48,7 +48,7 @@ export class PostgresExamReadRepository implements ExamReadRepository, ExamDocum
 
   listTeacherExams(): Promise<TeacherExamListItem[]> {
     return withAuthenticatedTransaction(this.userId, async (client) => (await queryRows<FlatList>(client,
-      `select e.id, e.exam_type, e.marks, e.duration, e.difficulty, e.term, e.year, e.status, e.created_at::text,
+      `select e.id, e.exam_type, e.marks, e.duration, e.difficulty, e.term, e.year, e.status, e.created_at::text, nullif(e.content->'meta'->>'paperTitle','') as paper_title,
               s.name as subject_name, g.name as grade_name
        from public.exams e left join public.subjects s on s.id = e.subject_id left join public.grades g on g.id = e.grade_id
        where e.teacher_id = $1::uuid order by e.created_at desc`, [this.teacherId])).map(relations) as TeacherExamListItem[]);
@@ -97,11 +97,11 @@ export class PostgresExamReadRepository implements ExamReadRepository, ExamDocum
     return withAuthenticatedTransaction(this.userId, async (client) => {
       const rows = this.role === "teacher"
         ? await queryRows<Omit<AuthorizedExamDocumentRow, "teachers" | "marking_schemes"> & { school: string | null }>(client,
-          `select e.id, e.exam_type, e.marks, e.duration, e.term, e.year, e.content, t.school
+          `select e.id, e.teacher_id, e.exam_type, e.marks, e.duration, e.term, e.year, e.content, t.school
            from public.exams e left join public.teachers t on t.id = e.teacher_id
            where e.id = $1::uuid and e.teacher_id = $2::uuid`, [id, this.teacherId])
         : await queryRows<Omit<AuthorizedExamDocumentRow, "teachers" | "marking_schemes"> & { school: string | null }>(client,
-          `select e.id, e.exam_type, e.marks, e.duration, e.term, e.year, e.content, t.school
+          `select e.id, e.teacher_id, e.exam_type, e.marks, e.duration, e.term, e.year, e.content, t.school
            from public.exams e left join public.teachers t on t.id = e.teacher_id where e.id = $1::uuid`, [id]);
       if (rows.length === 0) return null;
       if (rows.length > 1) throw new Error("Exam document lookup returned an unexpected row count.");

@@ -1,6 +1,8 @@
 import type { StructuredResponseFormat } from "./generation-core.ts";
 
-type Message = { role: "system" | "user" | "assistant"; content: string };
+export type ProviderImageBlock = { type: "image"; source: { type: "base64"; media_type: "image/jpeg" | "image/png" | "image/webp"; data: string } };
+export type ProviderTextBlock = { type: "text"; text: string };
+export type Message = { role: "system" | "user" | "assistant"; content: string | Array<ProviderTextBlock | ProviderImageBlock>; cacheable?: boolean };
 
 export type AnthropicUsage = { inputTokens?: number; outputTokens?: number; cacheReadTokens?: number; cacheWriteTokens?: number };
 export type AnthropicCompletion = { text: string; usage: AnthropicUsage; stopReason: "end_turn" };
@@ -10,6 +12,7 @@ export class AnthropicProviderError extends Error {
   readonly status: number;
   readonly errorType?: string;
   readonly requestId?: string;
+  readonly billingFailure: boolean;
 
   constructor(diagnostics: AnthropicErrorDiagnostics) {
     super(`Anthropic request failed (${diagnostics.status})${diagnostics.errorType ? `: ${diagnostics.errorType}` : ""}.`);
@@ -17,7 +20,12 @@ export class AnthropicProviderError extends Error {
     this.status = diagnostics.status;
     this.errorType = diagnostics.errorType;
     this.requestId = diagnostics.requestId;
+    this.billingFailure = /credit|balance|billing|payment|insufficient funds/i.test(diagnostics.errorMessage ?? "") || diagnostics.errorType === "billing_error";
   }
+}
+
+export function isNonRetryableAnthropicError(error: unknown): error is AnthropicProviderError {
+  return error instanceof AnthropicProviderError && (error.billingFailure || (error.status >= 400 && error.status < 500 && error.status !== 408 && error.status !== 409 && error.status !== 429));
 }
 
 export class AnthropicIncompleteResponseError extends Error {
@@ -77,6 +85,12 @@ export function anthropicProviderSchema(value: unknown): unknown {
 }
 
 export async function completeAnthropicWithDetails(input: { apiKey: string; model: string; messages: Message[]; signal: AbortSignal; responseFormat?: StructuredResponseFormat; maxTokens?: number }, request: typeof fetch = fetch): Promise<AnthropicCompletion> {
+  const systemMessages = input.messages.filter(message => message.role === "system");
+  const systemText = systemMessages.flatMap(message => typeof message.content === "string" ? [message.content] : message.content.filter((block): block is ProviderTextBlock => block.type === "text").map(block => block.text)).join("\n");
+  // An explicit, stable prefix is worth caching only when it clears the model's
+  // minimum length. Never mark per-question data or tiny prefixes for paid writes.
+  const supportedCacheModel = /^claude-sonnet-(?:4-6|5)(?:$|-)/.test(input.model);
+  const cacheSystem = systemMessages.some(message => message.cacheable) && supportedCacheModel && systemText.length >= 4_096;
   const response = await request("https://api.anthropic.com/v1/messages", {
     method: "POST",
     signal: input.signal,
@@ -84,8 +98,8 @@ export async function completeAnthropicWithDetails(input: { apiKey: string; mode
     body: JSON.stringify({
       model: input.model,
       max_tokens: input.maxTokens ?? 8192,
-      system: input.messages.filter((message) => message.role === "system").map((message) => message.content).join("\n"),
-      messages: input.messages.filter((message) => message.role !== "system"),
+      system: cacheSystem ? [{ type: "text", text: systemText, cache_control: { type: "ephemeral", ttl: "5m" } }] : systemText,
+      messages: input.messages.filter((message) => message.role !== "system").map(({ role, content, cacheable }) => ({ role, content: cacheable && supportedCacheModel && typeof content === "string" && content.length >= 4_096 ? [{ type: "text", text: content, cache_control: { type: "ephemeral", ttl: "5m" } }] : content })),
       ...(input.responseFormat?.type === "json_schema" ? { output_config: { format: { type: "json_schema", schema: anthropicProviderSchema(input.responseFormat.json_schema.schema) } } } : {}),
     }),
   });

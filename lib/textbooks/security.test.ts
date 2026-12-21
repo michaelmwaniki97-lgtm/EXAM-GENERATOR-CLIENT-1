@@ -30,3 +30,9 @@ test("processing cannot publish ready before chunk persistence", () => {
   assert.match(actionSource, /\[Textbook Processing\] stage=\$\{stage\} document=\$\{document\.id\} error=\$\{diagnosticError\(error\)\}/);
   assert.doesNotMatch(actionSource, /console\.error\([^\n]*(?:apiKey|storage_path|storagePath|Authorization)/);
 });
+
+test("publication refreshes the actual Create Exam and teacher search routes", () => {
+  assert.match(actionSource, /revalidatePath\("\/teacher\/exams\/new"\)/);
+  assert.match(actionSource, /revalidatePath\("\/teacher\/search"\)/);
+  assert.doesNotMatch(actionSource, /revalidatePath\("\/teacher\/create-exam"\)/);
+});

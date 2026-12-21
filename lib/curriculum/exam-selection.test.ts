@@ -7,6 +7,31 @@ import {
   validateNewExamCurriculumSelection,
   type SelectedCurriculumRow,
 } from "./exam-selection.ts";
+import {
+  deriveSeniorSchoolSubjects,
+  isSeniorSchoolGrade,
+  SENIOR_SCHOOL_SUBJECTS,
+} from "./senior-school.ts";
+
+test("Senior School grades expose the canonical subject catalogue without curriculum rows", () => {
+  const catalogue = [
+    { id: "physics", name: "Physics" },
+    { id: "english", name: "English" },
+    { id: "mathematics", name: "Core Mathematics" },
+    { id: "other", name: "General Science" },
+  ];
+
+  assert.equal(isSeniorSchoolGrade("Grade 11", "Senior School"), true);
+  assert.equal(isSeniorSchoolGrade("Grade 11", "Junior School"), false);
+  assert.equal(SENIOR_SCHOOL_SUBJECTS.length, 39);
+  assert.equal(new Set(SENIOR_SCHOOL_SUBJECTS).size, 39);
+  assert.deepEqual(deriveSeniorSchoolSubjects(catalogue), [
+    { id: "english", name: "English", verification_status: "unverified" },
+    { id: "mathematics", name: "Core Mathematics", verification_status: "unverified" },
+    { id: "other", name: "General Science", verification_status: "unverified" },
+    { id: "physics", name: "Physics", verification_status: "unverified" },
+  ]);
+});
 
 test("subject availability is grade-specific, active-only, and visibly least-verified", () => {
   const subjects = deriveAvailableSubjects(
@@ -145,6 +170,18 @@ test("server curriculum validation rejects wrong parents and inactive legacy roo
     }) ?? "",
     /Inactive legacy/
   );
+});
+
+test("official cumulative scope accepts taught verified prior grades and rejects future, foreign, retired or untaught records", () => {
+  const prior = selectionRow({ id: "prior", strand: { ...selectionRow().strand!, grade_id: "grade-7" } });
+  const current = selectionRow({ id: "current", strand: { ...selectionRow().strand!, grade_id: "grade-9" } });
+  const base = { gradeId: "grade-9", subjectId: "subject", selectedIds: ["prior", "current"], rows: [prior, current], allowedSourceGradeIds: ["grade-7", "grade-8", "grade-9"], taughtTopicIds: ["prior", "current"], requireVerified: true };
+  assert.equal(validateNewExamCurriculumSelection(base), null);
+  assert.match(validateNewExamCurriculumSelection({ ...base, rows: [prior, { ...current, strand: { ...current.strand!, grade_id: "grade-10" } }] }) ?? "", /does not belong/);
+  assert.match(validateNewExamCurriculumSelection({ ...base, rows: [prior, { ...current, strand: { ...current.strand!, subject_id: "other" } }] }) ?? "", /does not belong/);
+  assert.match(validateNewExamCurriculumSelection({ ...base, rows: [prior, { ...current, verification_status: "unverified" }] }) ?? "", /verified source curriculum/);
+  assert.match(validateNewExamCurriculumSelection({ ...base, taughtTopicIds: ["current"] }) ?? "", /confirmed taught scope/);
+  assert.match(validateNewExamCurriculumSelection({ ...base, rows: [prior, { ...current, strand: { ...current.strand!, is_active: false } }] }) ?? "", /Inactive legacy/);
 });
 
 test("historical reference resolution retains inactive curriculum UUIDs", () => {

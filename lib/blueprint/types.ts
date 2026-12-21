@@ -1,15 +1,20 @@
+import type { TaughtScope } from "../grounding/core";
 import type {
   CurriculumVerificationStatus,
 } from "@/lib/curriculum/exam-selection";
 import type {
   EducationSystem,
   ExamStructure,
+  AssessmentDeliveryMode,
+  CanonicalAssessmentComponent,
   OfficialComponent,
   SchoolAssessmentType,
 } from "@/lib/assessment/rules";
-import type { AssessmentProfile } from "@/lib/assessment/profiles";
+import type { AssessmentProfile, MarkingRequirement, ResourceRequirement, ResponseDefinition, SelectionRule } from "@/lib/assessment/profiles";
 import type { SupportedStimulusType } from "@/lib/assessment/rich-content";
 import type { MarkingModel } from "@/lib/assessment/marking-models";
+import type { AssessmentNode } from "@/lib/assessment/assessment-nodes";
+import type { CurriculumCoveragePolicy } from "@/lib/assessment/coverage-policy";
 
 export const BLUEPRINT_VERSION = 1 as const;
 
@@ -102,13 +107,14 @@ export type BlueprintInput = {
   assessmentType: Pick<SchoolAssessmentType, "id" | "label">;
   examStructure: ExamStructure;
   allowedExamStructures: readonly ExamStructure[];
-  component: OfficialComponent | null;
+  component: CanonicalAssessmentComponent | null;
   allowedComponentIds: readonly string[];
   assessmentProfile: AssessmentProfile;
   totalMarks: number;
   durationMinutes: number;
   difficulty: "easy" | "medium" | "hard";
   curriculum: readonly BlueprintCurriculumNode[];
+  curriculumCoverage?: CurriculumCoveragePolicy & { allowedSourceGradeIds: readonly string[] };
   seed?: string;
 };
 
@@ -151,6 +157,9 @@ export type QuestionSlot = {
   id: string;
   sectionId: string;
   targetMarks: number;
+  /** Printed mark offers can exceed attainable marks when a question has internal choice. */
+  printedMarks?: number;
+  partContract?: import("../assessment/question-hierarchy.ts").QuestionPartContract[];
   questionFamily: QuestionFamily;
   questionFamilyLabel: string;
   curriculumTargetIds: string[];
@@ -160,6 +169,13 @@ export type QuestionSlot = {
   allowedStimulusTypes: SupportedStimulusType[];
   allowedMarkingModels: MarkingModel[];
   evidenceStatus: "APPLICATION_HEURISTIC";
+  /** Frozen profile identity, rather than a client supplied presentation choice. */
+  assessmentProfileVersion: string;
+  componentId: string | null;
+  selectionRule: SelectionRule;
+  response: ResponseDefinition;
+  resourceRequirement: ResourceRequirement;
+  markingRequirement: MarkingRequirement;
 };
 
 export type BlueprintSection = {
@@ -168,6 +184,8 @@ export type BlueprintSection = {
   purpose: string;
   instructions: string[];
   targetMarks: number;
+  printedMarks?: number;
+  selectionRule?: SelectionRule;
   markAuthority: "OFFICIAL_EXACT" | "GENERATION_FLEXIBLE";
   estimatedMinutes: number;
   questionTypeTargets: QuestionTypeTarget[];
@@ -199,6 +217,7 @@ export type BlueprintValidation = {
 };
 
 export type ExamBlueprint = {
+  taughtScope?: TaughtScope;
   blueprintVersion: typeof BLUEPRINT_VERSION;
   educationSystem: EducationSystem;
   educationLevel: string;
@@ -218,18 +237,22 @@ export type ExamBlueprint = {
   };
   component: {
     id: string;
-    paperCode: string;
+    source: "official_profile" | "teacher_defined";
+    category: string | null;
+    paperCode: string | null;
     displayName: string;
-    componentType: "WRITTEN" | "PRACTICAL";
-    verifiedDurationMinutes: number;
-    verificationStatus: OfficialComponent["verificationStatus"];
-    sourceRef: string;
-    evidenceStatus: "OFFICIAL_CONSTRAINT";
+    componentType: AssessmentDeliveryMode;
+    verifiedDurationMinutes: number | null;
+    verificationStatus: OfficialComponent["verificationStatus"] | "TEACHER_DEFINED";
+    sourceRef: string | null;
+    evidenceStatus: EvidenceStatus;
   } | null;
   totalMarks: number;
+  printedMarks?: number;
   durationMinutes: number;
   difficulty: "easy" | "medium" | "hard";
   profileId: string;
+  profileVersion: string;
   assessmentProfile: AssessmentProfile;
   curriculumScope: {
     selectedCount: number;
@@ -237,10 +260,13 @@ export type ExamBlueprint = {
     outcomeGrounding: OutcomeGrounding;
     evidenceStatus: EvidenceStatus;
     selectedCurriculumIds: string[];
+    sourceGradeByCurriculumId?: Record<string, string>;
+    coveragePolicy?: CurriculumCoveragePolicy & { allowedSourceGradeIds: readonly string[]; selectedSourceGradeIds: readonly string[] };
   };
   sections: BlueprintSection[];
   topicAllocations: TopicAllocation[];
   questionSlots: QuestionSlot[];
+  assessmentNodes: AssessmentNode[];
   questionTypeTargets: QuestionTypeTarget[];
   difficultyProfile: {
     selectedDifficulty: "easy" | "medium" | "hard";

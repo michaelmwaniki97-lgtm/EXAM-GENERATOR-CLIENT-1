@@ -4,7 +4,7 @@ import nextConfig from "../../next.config.ts";
 import { chunkTextbookPages } from "./chunking.ts";
 import { extractPdfTextCore, extractPdfTextWithLoader } from "./pdf-core.ts";
 import { hasPdfSignature, safePdfFilename, validateUploadMetadata } from "./validation.ts";
-import { MAX_PDF_BYTES } from "./constants.ts";
+import { MAX_DOCUMENT_CHUNKS, MAX_PDF_BYTES } from "./constants.ts";
 
 const file = (overrides: Partial<{ name: string; type: string; size: number }> = {}) => ({ name: "book.pdf", type: "application/pdf", size: 100, arrayBuffer: async () => new ArrayBuffer(0), ...overrides });
 function textPdf(text: string): Uint8Array {
@@ -17,7 +17,7 @@ function textPdf(text: string): Uint8Array {
 }
 test("upload validation rejects MIME, extension, empty and oversized files", () => {
   assert.match(validateUploadMetadata(file({ type: "text/plain" })) ?? "", /Only PDF/); assert.match(validateUploadMetadata(file({ name: "book.exe" })) ?? "", /\.pdf/);
-  assert.match(validateUploadMetadata(file({ size: 0 })) ?? "", /empty/); assert.match(validateUploadMetadata(file({ size: MAX_PDF_BYTES + 1 })) ?? "", /12 MiB/);
+  assert.match(validateUploadMetadata(file({ size: 0 })) ?? "", /empty/); assert.match(validateUploadMetadata(file({ size: MAX_PDF_BYTES + 1 })) ?? "", /64 MiB/);
 });
 test("PDF signature and malicious filename handling are safe", () => {
   assert.equal(hasPdfSignature(new TextEncoder().encode("%PDF-1.4")), true); assert.equal(hasPdfSignature(new TextEncoder().encode("MZ...")), false);
@@ -28,6 +28,60 @@ test("chunking is deterministic, ordered, overlapped, page-bound and empty-safe"
   const first = chunkTextbookPages(pages, 500, 80); const second = chunkTextbookPages(pages, 500, 80);
   assert.deepEqual(first, second); assert.equal(first[0].pageStart, 1); assert.ok(first.every((chunk) => chunk.pageStart === chunk.pageEnd && chunk.text.length <= 580)); assert.ok(first.length > 2);
 });
+
+test("large page-bound textbooks remain processable within the document safety envelope", () => {
+  const pages = Array.from(
+    { length: 600 },
+    (_, index) => ({
+      page: index + 1,
+      text: "Readable textbook sentence. ".repeat(65),
+    })
+  );
+
+  const chunks = chunkTextbookPages(pages);
+
+  assert.ok(
+    chunks.length > 800,
+    "fixture must exceed the former 800-chunk ceiling"
+  );
+
+  assert.ok(
+    chunks.length <= MAX_DOCUMENT_CHUNKS
+  );
+
+  assert.ok(
+    chunks.every(
+      (chunk) =>
+        chunk.pageStart === chunk.pageEnd
+    )
+  );
+
+  assert.equal(
+    chunks[0].chunkIndex,
+    0
+  );
+
+  assert.equal(
+    chunks.at(-1)?.chunkIndex,
+    chunks.length - 1
+  );
+});
+
+test("chunking still enforces an absolute resource ceiling", () => {
+  const pages = Array.from(
+    { length: MAX_DOCUMENT_CHUNKS + 1 },
+    (_, index) => ({
+      page: index + 1,
+      text: "Readable textbook page content that is long enough to retain.",
+    })
+  );
+
+  assert.throws(
+    () => chunkTextbookPages(pages),
+    /processing limit/
+  );
+});
+
 test("Next server extraction keeps PDF.js external and off browser workers", async () => {
   assert.ok(nextConfig.serverExternalPackages?.includes("pdfjs-dist"));
   const extracted = await extractPdfTextCore(textPdf("Server-side chemistry textbook content. ".repeat(6)));

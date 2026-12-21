@@ -6,6 +6,10 @@ import type {
   BlueprintValidationIssue,
   QuestionFamily,
 } from "./types.ts";
+import { isTeacherDefinedCbcComponent } from "../assessment/rules.ts";
+import { candidateChoiceInstruction, summarizeCandidateChoice } from "../assessment/candidate-choice.ts";
+import { resolveQuestionHierarchy } from "../assessment/question-hierarchy.ts";
+import { describeMcqBlueprintViolations } from "../assessment/mcq-contract.ts";
 
 const MAX_MARKS = 300;
 const MAX_DURATION_MINUTES = 360;
@@ -82,7 +86,7 @@ export function validateBlueprintInput(
     );
   }
 
-  if (input.examStructure === "standard" && input.component) {
+  if (input.examStructure === "standard" && input.component && !isTeacherDefinedCbcComponent(input.component)) {
     issues.push(
       issue(
         "INVALID_COMPONENT",
@@ -92,7 +96,7 @@ export function validateBlueprintInput(
     );
   }
 
-  if ((input.examStructure === "kcse_style" || input.examStructure === "kjsea_style") && !input.component) {
+  if ((input.examStructure === "kcse_style" || input.examStructure === "kjsea_style") && (!input.component || isTeacherDefinedCbcComponent(input.component))) {
     issues.push(
       issue(
         "COMPONENT_REQUIRED",
@@ -115,7 +119,7 @@ export function validateBlueprintInput(
     );
   }
 
-  const isGrade = /^Grade\s+[1-9]$/i.test(input.gradeName);
+  const isGrade = /^Grade\s+(?:[1-9]|1[0-2])$/i.test(input.gradeName);
   const isForm = /^Form\s+[1-4]$/i.test(input.gradeName);
   if (
     (input.educationSystem === "CBC" && !isGrade) ||
@@ -162,7 +166,7 @@ export function validateBlueprintInput(
         )
       );
     }
-    if (node.gradeId !== input.gradeId) {
+    if (!(input.curriculumCoverage?.allowedSourceGradeIds ?? [input.gradeId]).includes(node.gradeId)) {
       issues.push(
         issue(
           "FOREIGN_GRADE_CURRICULUM",
@@ -184,6 +188,23 @@ export function validateBlueprintInput(
     }
   }
 
+  for (const section of input.assessmentProfile.sections) {
+    if (section.itemParts) {
+      const results = section.itemParts.map(parts => parts ? resolveQuestionHierarchy(parts) : null);
+      if (!results.length || (section.questionCount?.exact !== undefined && results.length !== section.questionCount.exact) || results.some(result => result?.errors.length) || (section.itemMarks && results.some((result, index) => result && result.attainableMarks !== section.itemMarks![index])) || (section.selectionRule?.kind ?? "ALL_COMPULSORY") !== "ALL_COMPULSORY" || (section.marks !== null && results.every(Boolean) && sum(results.map(result => result!.attainableMarks)) !== section.marks)) {
+        issues.push(issue("INVALID_SOURCE_ITEM_PARTS", "ERROR", `Nested question parts for ${section.id} must have complete ordered trees and reconcile with section marks.`, "SOURCE_REQUIRED"));
+      }
+    }
+    if (!section.itemMarks) continue;
+    const marks = section.itemMarks;
+    if (!marks.length || marks.some(mark => !Number.isInteger(mark) || mark < 1) || section.marks === null || sum(marks) !== section.marks || (section.questionCount?.exact !== undefined && section.questionCount.exact !== marks.length)) {
+      issues.push(issue("INVALID_SOURCE_ITEM_MARKS", "ERROR", `Exact item marks for ${section.id} must be positive integers matching its verified count and section total.`, "SOURCE_REQUIRED"));
+    }
+    if (section.selectionRule && section.selectionRule.kind !== "ALL_COMPULSORY") {
+      issues.push(issue("SOURCE_ITEM_MARKS_WITH_CHOICE", "ERROR", `Exact item marks for ${section.id} require a compulsory section.`, "SOURCE_REQUIRED"));
+    }
+  }
+
   return issues;
 }
 
@@ -197,6 +218,8 @@ export function validateExamBlueprint(
   );
   const sectionMarks = sum(blueprint.sections.map((section) => section.targetMarks));
   const slotMarks = sum(blueprint.questionSlots.map((slot) => slot.targetMarks));
+  const slotPrintedMarks = sum(blueprint.questionSlots.map((slot) => slot.printedMarks ?? slot.targetMarks));
+  const printedMarks = sum(blueprint.sections.map(section => section.printedMarks ?? section.targetMarks));
   const topicAllocationMarks = sum(
     blueprint.topicAllocations.map((allocation) => allocation.targetMarks)
   );
@@ -204,6 +227,26 @@ export function validateExamBlueprint(
     blueprint.cognitiveProfile.targets.map((target) => target.targetPercent)
   );
   const profile = input.assessmentProfile;
+
+  for (const section of profile.sections) {
+    if (section.itemParts) {
+      const slots = blueprint.questionSlots.filter(slot => slot.sectionId === section.id);
+      if (slots.length !== section.itemParts.length || slots.some((slot, index) => {
+        const contract = section.itemParts![index];
+        if (!contract) return Boolean(slot.partContract);
+        const summary = resolveQuestionHierarchy(contract);
+        return summary.errors.length > 0 || JSON.stringify(slot.partContract) !== JSON.stringify(contract) || slot.targetMarks !== summary.attainableMarks || (slot.printedMarks ?? slot.targetMarks) !== summary.printedMarks;
+      })) issues.push(issue("SOURCE_ITEM_PARTS_MISMATCH", "ERROR", `Nested question structure in ${section.id} must match its dated source contract.`, "OFFICIAL_CONSTRAINT"));
+    }
+    if (!section.itemMarks) continue;
+    if (section.selectionRule?.kind !== undefined && section.selectionRule.kind !== "ALL_COMPULSORY") {
+      issues.push(issue("SOURCE_ITEM_MARKS_WITH_CHOICE", "ERROR", `Exact item marks for ${section.id} require a compulsory section; optional offers use the separate choice contract.`, "SOURCE_REQUIRED"));
+    }
+    const slots = blueprint.questionSlots.filter(slot => slot.sectionId === section.id);
+    if (slots.length !== section.itemMarks.length || slots.some((slot, index) => slot.targetMarks !== section.itemMarks![index])) {
+      issues.push(issue("SOURCE_ITEM_MARKS_MISMATCH", "ERROR", `Question marks in ${section.id} must match the dated source item by item.`, "OFFICIAL_CONSTRAINT"));
+    }
+  }
 
   if (blueprint.assessmentProfile.profileId !== profile.profileId) {
     issues.push(issue("ASSESSMENT_PROFILE_MISMATCH", "ERROR", "Blueprint assessment profile identity does not match the canonical server profile."));
@@ -258,12 +301,12 @@ export function validateExamBlueprint(
     );
   }
 
-  if (slotMarks !== input.totalMarks) {
+  if (slotPrintedMarks !== printedMarks || (blueprint.printedMarks !== undefined && blueprint.printedMarks !== printedMarks)) {
     issues.push(
       issue(
         "SLOT_MARKS_MISMATCH",
         "ERROR",
-        `Question-slot marks total ${slotMarks}, not the requested ${input.totalMarks}.`
+        `Question-slot printed marks total ${slotPrintedMarks}, not the expected printed ${printedMarks}.`
       )
     );
   }
@@ -324,6 +367,7 @@ export function validateExamBlueprint(
   for (const section of blueprint.sections) {
     const sectionSlots = slotsBySection.get(section.id) ?? [];
     const sectionSlotMarks = sum(sectionSlots.map((slot) => slot.targetMarks));
+    const sectionSlotPrintedMarks = sum(sectionSlots.map((slot) => slot.printedMarks ?? slot.targetMarks));
     if (section.targetMarks <= 0) {
       issues.push(
         issue(
@@ -342,14 +386,19 @@ export function validateExamBlueprint(
         )
       );
     }
-    if (sectionSlotMarks !== section.targetMarks) {
+    if (sectionSlotPrintedMarks !== (section.printedMarks ?? section.targetMarks)) {
       issues.push(
         issue(
           "SECTION_SLOT_MARKS_MISMATCH",
           "ERROR",
-          `Slots in ${section.label} total ${sectionSlotMarks}, not ${section.targetMarks}.`
+          `Slots in ${section.label} print ${sectionSlotPrintedMarks}, not ${section.printedMarks ?? section.targetMarks}.`
         )
       );
+    }
+    if (section.selectionRule) {
+      const summary = summarizeCandidateChoice(section.selectionRule, sectionSlots.map(slot => ({ id: slot.id, marks: slot.targetMarks })));
+      const instruction = candidateChoiceInstruction(section.selectionRule, sectionSlots.map(slot => ({ id: slot.id, number: blueprint.questionSlots.indexOf(slot) + 1 })));
+      if (!summary || summary.attainableMarks !== section.targetMarks || summary.printedMarks !== sectionSlotMarks || !instruction || !section.instructions.includes(instruction)) issues.push(issue("CANDIDATE_CHOICE_MISMATCH", "ERROR", `Section ${section.id} has invalid candidate-choice marks or instructions.`, "OFFICIAL_CONSTRAINT"));
     }
   }
 
@@ -373,9 +422,9 @@ export function validateExamBlueprint(
   if (
     difficultyPercent !== 100 ||
     sum(blueprint.cognitiveProfile.targets.map((target) => target.targetMarks)) !==
-      input.totalMarks ||
+      slotMarks ||
     sum(blueprint.cognitiveProfile.targets.map((target) => target.plannedMarks)) !==
-      input.totalMarks
+      slotMarks
   ) {
     issues.push(
       issue(
@@ -403,7 +452,7 @@ export function validateExamBlueprint(
   const containsPractical = blueprint.questionSlots.some((slot) =>
     practicalFamilies.has(slot.questionFamily)
   );
-  if (input.component?.componentType === "PRACTICAL") {
+  if (input.component?.deliveryMode === "PRACTICAL") {
     if (
       (!blueprint.profileId.startsWith("science-practical-") && blueprint.assessmentProfile.profileId !== "kjsea-905-2") ||
       blueprint.questionSlots.some(
@@ -428,7 +477,7 @@ export function validateExamBlueprint(
     );
   }
 
-  const allowedLanguageFamilies = input.component
+  const allowedLanguageFamilies = input.component && !isTeacherDefinedCbcComponent(input.component)
     ? LANGUAGE_COMPONENT_FAMILIES[input.component.paperCode]
     : null;
   if (
@@ -441,7 +490,7 @@ export function validateExamBlueprint(
       issue(
         "LANGUAGE_COMPONENT_PROFILE_MISMATCH",
         "ERROR",
-        `${input.component!.paperCode} contains a question family from another language component.`
+        `${input.component && !isTeacherDefinedCbcComponent(input.component) ? input.component.paperCode : "The selected component"} contains a question family from another language component.`
       )
     );
   }
@@ -493,6 +542,10 @@ export function validateExamBlueprint(
         "The application estimate is light for the teacher-selected duration."
       )
     );
+  }
+
+  for (const message of describeMcqBlueprintViolations(blueprint)) {
+    issues.push(issue("MCQ_CONTRACT_MISMATCH", "ERROR", message, "OFFICIAL_CONSTRAINT"));
   }
 
   const errors = issues.filter((candidate) => candidate.severity === "ERROR");

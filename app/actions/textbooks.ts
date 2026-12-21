@@ -6,14 +6,20 @@ import { isAdminRole } from "@/lib/auth/access";
 import { getCurrentUser, getUserRole } from "@/lib/auth/session";
 import { chunkTextbookPages } from "@/lib/textbooks/chunking";
 import { embedTexts } from "@/lib/textbooks/embeddings";
-import { extractPdfText } from "@/lib/textbooks/pdf";
-import { EMBEDDING_BATCH_SIZE, EMBEDDING_DIMENSION, EMBEDDING_MODEL } from "@/lib/textbooks/constants";
+import { extractPdfStructure, extractPdfText, extractPdfVisualRegions } from "@/lib/textbooks/pdf";
+import { recoverBookDocumentHierarchy } from "@/lib/textbooks/book-outline";
+import type { DocumentHierarchyNode } from "@/lib/textbooks/document-hierarchy";
+import { linkTextbookVisualEvidence } from "@/lib/textbooks/visual-evidence";
+import { persistTextbookVisualEvidence } from "@/lib/textbooks/visual-evidence-postgres";
+import { embeddingConfig } from "@/lib/textbooks/embedding-config";
+import { EMBEDDING_BATCH_SIZE } from "@/lib/textbooks/constants";
 import { hasPdfSignature, isSourceType, safePdfFilename, validateUploadMetadata, type UploadFileLike } from "@/lib/textbooks/validation";
 import { UUID_PATTERN } from "@/lib/admin/validation";
 import { getCatalogRepository } from "@/lib/catalog";
 import { getAdminTextbookReadRepository, hasDuplicateTextbookName } from "@/lib/textbook-read";
 import { getTextbookStorageProvider } from "@/lib/textbook-storage";
 import { getTextbookWorkflowRepository, type TextbookChunkInsert } from "@/lib/textbook-workflow";
+import { withTrustedTransaction } from "@/lib/db/postgres-client";
 
 export type TextbookActionState = { status: "success" | "error"; message: string } | undefined;
 const result = (status: "success" | "error", message: string): TextbookActionState => ({ status, message });
@@ -35,6 +41,51 @@ function diagnosticError(error: unknown): string { const message = error instanc
 function processingFailureMessage(stage: ProcessingStage, error: unknown): string { if (stage === "storage_download") return "The private PDF could not be read."; if (stage === "pdf_extraction") return error instanceof Error && error.message.startsWith("The PDF") ? error.message : "PDF text extraction failed."; if (stage === "chunking") return error instanceof Error && error.message.startsWith("No usable") ? error.message : "Textbook chunking failed."; if (stage === "embedding") return "Embedding generation failed."; if (stage === "chunk_insert") return "Textbook indexing failed."; return "Could not finalize textbook processing."; }
 function ingestionTrace(event: string, documentId: string, details: Record<string, unknown> = {}) {
   console.info("[Textbook Ingestion]", JSON.stringify({ event, documentId, ...details }));
+}
+
+/**
+ * Visual metadata is additive to the text index. A malformed or unsupported
+ * visual must not prevent an otherwise readable, authorized textbook from
+ * becoming ready; each candidate is therefore persisted independently.
+ */
+async function persistDocumentVisualEvidence(input: {
+  bytes: Uint8Array;
+  documentId: string;
+  textbookId: string;
+  hierarchy: readonly DocumentHierarchyNode[];
+}) {
+  try {
+    const extracted = await extractPdfVisualRegions(input.bytes, { hierarchy: input.hierarchy });
+    let persisted = 0;
+    let skipped = 0;
+    for (const region of extracted.retainedRegions) {
+      try {
+        const outcome = await persistTextbookVisualEvidence({
+          documentId: input.documentId,
+          textbookId: input.textbookId,
+          evidence: linkTextbookVisualEvidence(region),
+        });
+        if (outcome.created) persisted += 1;
+      } catch (error) {
+        skipped += 1;
+        if (process.env.NODE_ENV === "development") {
+          console.warn(`[Textbook Visual Processing] document=${input.documentId} error=${diagnosticError(error)}`);
+        }
+      }
+    }
+    ingestionTrace("visuals:complete", input.documentId, {
+      candidates: extracted.retainedRegions.length,
+      persisted,
+      existing: extracted.retainedRegions.length - persisted - skipped,
+      skipped,
+      rejected: extracted.rejectedRegions.length,
+    });
+  } catch (error) {
+    ingestionTrace("visuals:skipped", input.documentId);
+    if (process.env.NODE_ENV === "development") {
+      console.warn(`[Textbook Visual Processing] document=${input.documentId} error=${diagnosticError(error)}`);
+    }
+  }
 }
 export async function createTextbookRecord(_state: TextbookActionState, formData: FormData): Promise<TextbookActionState> {
   const context = await adminContext();
@@ -99,7 +150,29 @@ export async function uploadTextbookDocument(_state: TextbookActionState, formDa
     return result("error", insertResult === "duplicate" ? "This exact PDF is already uploaded for the textbook." : "Could not create the textbook document record.");
   }
   revalidatePath("/admin/textbooks");
-  return result("success", "PDF uploaded privately. Start processing when ready.");
+  const processingFormData = new FormData();
+  processingFormData.set("documentId", documentId);
+
+  const processingResult = await processTextbookDocument(
+    undefined,
+    processingFormData
+  );
+
+  if (!processingResult) {
+    return result(
+      "error",
+      "PDF uploaded, but automatic textbook indexing did not complete."
+    );
+  }
+
+  if (processingResult.status === "error") {
+    return result(
+      "error",
+      `PDF uploaded, but automatic indexing failed: ${processingResult.message}`
+    );
+  }
+
+  return result("success", processingResult.message);
 }
 
 export async function processTextbookDocument(_state: TextbookActionState, formData: FormData): Promise<TextbookActionState> {
@@ -120,6 +193,7 @@ export async function processTextbookDocument(_state: TextbookActionState, formD
     stage = "pdf_extraction";
     const extracted = await extractPdfText(bytes);
     ingestionTrace("pdf:parsed", document.id, { pages: extracted.pageCount, characters: extracted.characterCount });
+    const structure = await extractPdfStructure(bytes);
     stage = "chunking";
     const chunks = chunkTextbookPages(extracted.pages);
     if (!chunks.length) throw new Error("No usable textbook chunks could be extracted.");
@@ -136,7 +210,18 @@ export async function processTextbookDocument(_state: TextbookActionState, formD
     stage = "chunk_insert";
     ingestionTrace("db:chunks-start", document.id, { rowCount: rows.length });
     const processedAt = new Date().toISOString();
-    await repository.replaceChunksAndMarkReady(document.id, rows, { page_count: extracted.pageCount, extracted_character_count: extracted.characterCount, chunk_count: chunks.length, embedding_model: EMBEDDING_MODEL, embedding_dimension: EMBEDDING_DIMENSION, processed_at: processedAt, updated_at: processedAt });
+    const hierarchy = recoverBookDocumentHierarchy({
+      chunks: chunks.map(chunk => ({ text: chunk.text, page_start: chunk.pageStart, page_end: chunk.pageEnd })),
+      pageCount: extracted.pageCount,
+      structure,
+    });
+    await persistDocumentVisualEvidence({
+      bytes,
+      documentId: document.id,
+      textbookId: document.textbook_id,
+      hierarchy,
+    });
+    await repository.replaceChunksAndMarkReady(document.id, rows, { page_count: extracted.pageCount, extracted_character_count: extracted.characterCount, chunk_count: chunks.length, embedding_model: embeddingConfig().model, embedding_dimension: embeddingConfig().dimensions, processed_at: processedAt, updated_at: processedAt, outline_metadata: { version: 1, nodes: hierarchy } });
     ingestionTrace("db:chunks-complete", document.id, { rowCount: rows.length });
     ingestionTrace("document:ready", document.id, { pages: extracted.pageCount, chunks: chunks.length });
     revalidatePath("/admin/textbooks");
@@ -152,6 +237,23 @@ export async function processTextbookDocument(_state: TextbookActionState, formD
     revalidatePath("/admin/textbooks");
     return result("error", safeError);
   }
+}
+
+export async function publishReadyTextbookDocument(_state: TextbookActionState, formData: FormData): Promise<TextbookActionState> {
+  if (!await adminContext()) return result("error", "Administrator access is required.");
+  const documentId = String(formData.get("documentId") ?? "");
+  if (!UUID_PATTERN.test(documentId)) return result("error", "Invalid textbook document.");
+  try {
+    const published = await withTrustedTransaction(async client => client.query(
+      "update public.textbook_documents set client1_authorized=true,updated_at=now() where id=$1 and processing_status='ready' and authorization_acknowledged=true and chunk_count>0 and page_count>0 and client1_authorized=false returning id",
+      [documentId],
+    ));
+    if (!published.rowCount) return result("error", "Only a ready, indexed, authorized and unpublished textbook document can be published.");
+    revalidatePath("/admin/textbooks");
+    revalidatePath("/teacher/exams/new");
+    revalidatePath("/teacher/search");
+    return result("success", "Ready textbook published to eligible teachers in the Textbook workflow.");
+  } catch { return result("error", "Could not publish the textbook document."); }
 }
 
 export async function removeTextbookDocument(_state: TextbookActionState, formData: FormData): Promise<TextbookActionState> {

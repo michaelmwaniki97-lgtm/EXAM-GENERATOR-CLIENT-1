@@ -6,7 +6,9 @@ import {
   type AssessmentContext,
 } from "@/lib/assessment/rules";
 import { BlueprintSummary } from "./blueprint-summary";
-import type { Strand, WizardData } from "./types";
+import { SectionSourceEditor } from "./section-source-editor";
+import type { SourceReadiness } from "./source-readiness-state";
+import type { SourceGradeBooks, Strand, WizardData } from "./types";
 
 function ReviewRow({ label, value }: { label: string; value: string }) {
   return (
@@ -19,7 +21,7 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function StepReview({ data, strands }: { data: WizardData; strands: Strand[] }) {
+export function StepReview({ data, strands, sourceGradeBooks = [], onChange, onReadinessChange, onSaveDraft, savingDraft, loadingDraft, draftMessage }: { data: WizardData; strands: Strand[]; sourceGradeBooks?: SourceGradeBooks[]; onChange: (patch: Partial<WizardData>) => void; onReadinessChange: (value: SourceReadiness) => void; onSaveDraft: () => void; savingDraft: boolean; loadingDraft: boolean; draftMessage: string | null }) {
   const context: AssessmentContext = {
     educationSystem: data.educationSystem || "CBC",
     level: data.level,
@@ -58,6 +60,24 @@ export function StepReview({ data, strands }: { data: WizardData; strands: Stran
         </p>
       </div>
 
+      <SectionSourceEditor data={data} strands={strands} sourceGradeBooks={sourceGradeBooks} onChange={onChange} onReadinessChange={onReadinessChange} />
+      <div className="flex flex-col items-start gap-2">
+  <button
+    type="button"
+    onClick={onSaveDraft}
+    disabled={savingDraft || loadingDraft || !data.sectionSourceAssignments?.length}
+    className="min-h-11 rounded border border-accent px-4 text-sm font-semibold disabled:opacity-40"
+  >
+    {savingDraft ? "Saving plan…" : "Save exam plan"}
+  </button>
+  {!data.sectionSourceAssignments?.length && (
+    <p className="text-sm text-foreground/65">
+      Assign sources to your paper sections above to enable saving this plan.
+    </p>
+  )}
+  {draftMessage && <p role="status" className="text-sm">{draftMessage}</p>}
+</div>
+
       <div className="rounded-lg border border-border bg-card p-5">
         <h3 className="mb-1 text-sm font-semibold text-foreground">Class details</h3>
         <ReviewRow
@@ -71,11 +91,27 @@ export function StepReview({ data, strands }: { data: WizardData; strands: Stran
       <div className="rounded-lg border border-border bg-card p-5">
         <h3 className="mb-1 text-sm font-semibold text-foreground">Subject</h3>
         <ReviewRow label="Subject" value={data.subjectName} />
+        {data.paperTitle && <ReviewRow label="Paper title" value={data.paperTitle} />}
         {data.textbookName && (
-          <ReviewRow label="Reference textbook" value={data.textbookName} />
+          <ReviewRow label={`${data.gradeName} reference textbook`} value={data.textbookName} />
         )}
+        {(data.additionalTextbooks ?? []).map(source => {
+          const grade = sourceGradeBooks.find(item => item.gradeId === source.gradeId);
+          const book = grade?.textbooks.find(item => item.id === source.textbookId);
+          return <ReviewRow key={source.gradeId} label={`${grade?.gradeName ?? "Earlier grade"} reference textbook`} value={book?.name ?? "Source unavailable"} />;
+        })}
+        <ReviewRow label="Source mode" value={data.sourceMode === "teacher_scan" ? "Confirmed scanned learning material" : "Authorized textbook"} />
+        {data.sourceMode === "teacher_scan" && <><ReviewRow label="Scan package" value={data.scanPackageTitle ?? data.scanSessionId ?? "Not selected"}/><ReviewRow label="Confirmed revision" value={data.scanEvidenceRevision ? String(data.scanEvidenceRevision) : "Not selected"}/><ReviewRow label="Teacher instructions" value={data.scanAssessmentInstructions || "None supplied"}/><ReviewRow label="Selected evidence" value={data.scanEvidenceSummary || "No summary available"}/></>}
       </div>
 
+      <div className="border-y border-border py-5">
+        <h3 className="font-semibold">Classroom scope</h3>
+        <ReviewRow label="Taught areas" value={strands.flatMap(s=>s.sub_strands).filter(t=>(data.taughtTopicIds ?? data.topicIds).includes(t.id)).map(t=>t.name).join(", ")} />
+        <ReviewRow label="Scope detail" value={data.scopeDescription || "Selected taught areas"} />
+        <ReviewRow label="Excluded" value={[strands.flatMap(s=>s.sub_strands).filter(t=>data.topicIds.includes(t.id)&&!(data.taughtTopicIds ?? data.topicIds).includes(t.id)).map(t=>t.name).join(", "),data.scopeExclusions].filter(Boolean).join("; ") || "No additional exclusions"} />
+        <ReviewRow label="Private notes" value={data.noteTitles?.join(", ") || "None selected"} />
+        <p className="mt-3 text-xs text-foreground/65">Source availability is rechecked before saving. Development samples are not Client1-authorized publisher content.</p>
+      </div>
       <div className="rounded-lg border border-border bg-card p-5">
         <h3 className="mb-1 text-sm font-semibold text-foreground">Assessment</h3>
         <ReviewRow
@@ -139,7 +175,7 @@ export function StepReview({ data, strands }: { data: WizardData; strands: Stran
         <div className="flex flex-col gap-4">
           {selectedStrands.map((strand) => (
             <div key={strand.id}>
-              <p className="text-sm font-semibold text-foreground">{strand.name}</p>
+              <p className="text-sm font-semibold text-foreground">{strand.source_grade_name ? `${strand.source_grade_name} · ` : ""}{strand.name}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {strand.selectedSubStrands.map((subStrand) => (
                   <span

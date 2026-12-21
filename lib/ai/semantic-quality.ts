@@ -1,3 +1,5 @@
+import { incorrectIntegerEqualities, repeatedArithmeticScenario } from "./deterministic-quality.ts";
+
 type SemanticQuestion = {
   slotId: string;
   text: string;
@@ -6,6 +8,7 @@ type SemanticQuestion = {
   questionFamily: string;
   stimuli?: { type: string }[];
   visual?: { type: string } | null;
+  resources?: { kind: string; payload: { kind: string } }[];
 };
 
 type SemanticMarkingEntry = {
@@ -32,6 +35,7 @@ const MARKING_RESOURCE_REFERENCE = new RegExp(
   "i"
 );
 const MISSING_INFORMATION_REFERENCE = /\b(?:we|you|the (?:student|learner))\s+(?:need|must have)\s+to\s+know\b|\b(?:cannot|can't|unable to)\s+(?:calculate|determine|answer|solve)\b|\b(?:information|data|values?|details?)\s+(?:is|are)\s+(?:missing|not (?:given|provided|available))\b/i;
+const EXPLICIT_GROUNDING_REJECTION = /\b(?:this (?:question|task|content) is (?:unsupported|unanswerable)|unsupported by (?:the )?(?:source|evidence|confirmed scope)|insufficient(?:ly)?\s+(?:grounded|grounding|evidence)|cannot generate(?=\s*:)|cannot be generated|cannot be answered|no supporting evidence|not enough (?:evidence|information)|unable to (?:answer|generate|determine|solve))\b/i;
 const PLACEHOLDER_ANSWER = /\b(?:to (?:calculate|solve|determine|answer) (?:this|the (?:question|problem))|use the (?:formula|equation)|the (?:student|learner) should|award marks? for correct|answer should include|response should include)\b/i;
 const PLACEHOLDER_CRITERION = /^(?:correct (?:answer|working|method|response)|show(?:s|ing)? working|use(?:s| of)? (?:the )?(?:correct )?(?:formula|method)|answer|method|working|explanation|calculation|response|any valid answer)$/i;
 const PERCENTAGE_COMPOSITION_TEMPLATE = /\b(?:empirical|molecular) formula\b[^.!?]{0,100}\b(?:given|using|from) (?:its|the|a) percentage composition\b/i;
@@ -58,6 +62,8 @@ function isCalculationLike(question: SemanticQuestion): boolean {
 function hasRequiredStimulus(question: SemanticQuestion, text = question.text): boolean {
   const types = new Set((question.stimuli ?? []).map((stimulus) => stimulus.type));
   if (question.visual) { types.add(question.visual.type); if (question.visual.type === "illustration") types.add("diagram"); }
+  if (question.resources?.some(resource => resource.payload.kind === "teacher_scan_visual_evidence" || resource.payload.kind === "textbook_visual_evidence")) { types.add("diagram"); types.add("image"); types.add("photo"); types.add("map"); }
+  for (const resource of question.resources ?? []) if (resource.kind === "graph" || resource.kind === "table") types.add(resource.kind);
   if (/\b(?:graph|chart)\b/i.test(text) && !types.has("graph")) return false;
   if (/\bnumber line\b/i.test(text) && !types.has("diagram")) return false;
   if (/\bcoordinate grid\b/i.test(text) && !types.has("graph")) return false;
@@ -65,8 +71,8 @@ function hasRequiredStimulus(question: SemanticQuestion, text = question.text): 
   if (/\bdataset\b/i.test(text) && !types.has("dataset")) return false;
   if (/\b(?:passage|source extract|extract)\b/i.test(text) && !types.has("passage") && !types.has("extract")) return false;
   if (/\b(?:diagram|experiment(?:al)? setup)\b/i.test(text) && !types.has("diagram")) return false;
-  if (/\b(?:photo(?:graph)?|map)\b/i.test(text)) return false;
-  if (/\b(?:image|picture|figure|illustration)\b/i.test(text) && !question.visual) return false;
+  if (/\b(?:photo(?:graph)?|map)\b/i.test(text) && !types.has("photo") && !types.has("map")) return false;
+  if (/\b(?:image|picture|figure|illustration)\b/i.test(text) && !question.visual && !types.has("image")) return false;
   // Data can be supplied directly in the question prose. Explicit attachment
   // references above still require their matching resource, even with numbers.
   const inlineData = /\bdata\b/i.test(text) && hasConcreteGiven(
@@ -74,6 +80,13 @@ function hasRequiredStimulus(question: SemanticQuestion, text = question.text): 
   );
   if (/\bdata\b/i.test(text) && !types.has("dataset") && !types.has("table") && !types.has("graph") && !inlineData) return false;
   return types.size > 0 || inlineData;
+}
+
+function disambiguateGeometricImage(question: SemanticQuestion, text: string): string {
+  if (!/\b(?:reflect(?:ion|ed)?|rotat(?:ion|ed|e)?|translat(?:ion|ed|e)?|enlarg(?:ement|ed|e)?|transformation)\b/i.test(question.text) || !/\b(?:point|triangle|coordinate|vertex|vertices|axis|plane)\b/i.test(question.text)) return text;
+  // In transformation geometry, "image of A" means the transformed point,
+  // not a rendered picture. Explicit "image below/shown" remains a resource claim.
+  return text.replace(/\bimage\s+of\s+([A-Z](?:['′])?)\b/gi, "transformed point $1").replace(/\bimage\s+([A-Z](?:['′])?)\b/gi, "transformed point $1");
 }
 
 export type SemanticValidationScope = {
@@ -136,7 +149,7 @@ export function describeSemanticViolations(exam: SemanticExam, scope?: SemanticV
       ...(entry.numericalMethod?.methodSteps ?? []).map((step) => step.step),
       ...(entry.rubric ?? []).map((criterion) => criterion.descriptor),
     ].filter((value): value is string => typeof value === "string");
-    if ((!scope || scope.pairSlotIds.has(slotId)) && question && markingResourceTexts.some((text) => MARKING_RESOURCE_REFERENCE.test(text) && !hasRequiredStimulus(question, text))) {
+    if ((!scope || scope.pairSlotIds.has(slotId)) && question && markingResourceTexts.some((text) => { const interpreted = disambiguateGeometricImage(question, text); return MARKING_RESOURCE_REFERENCE.test(interpreted) && !hasRequiredStimulus(question, interpreted); })) {
       violations.push(`marking entry ${slotId} references a resource that is not validly attached to the same question`);
     }
     if ((!scope || scope.pairSlotIds.has(slotId)) && question && isCalculationLike(question) && /\d/.test(question.text) && !/\d/.test(answer)) {
@@ -147,5 +160,52 @@ export function describeSemanticViolations(exam: SemanticExam, scope?: SemanticV
     }
   }
 
+  return [...new Set(violations)];
+}
+
+/** Fail closed only for evidence that can be checked without interpreting prose. */
+export function describeDeterministicQualityViolations(exam: SemanticExam): string[] {
+  const issues: string[] = [];
+  const questions = exam.sections.flatMap(section => section.questions);
+  for (let i = 0; i < questions.length; i++) {
+    if (incorrectIntegerEqualities(questions[i].text).length) issues.push(`${questions[i].slotId} contains an incorrect integer equality`);
+    for (let j = 0; j < i; j++) if (repeatedArithmeticScenario(questions[i].text, questions[j].text)) {
+      issues.push(`${questions[i].slotId} repeats the numerical scenario of ${questions[j].slotId}`);
+      break;
+    }
+  }
+  for (const entry of exam.marking_scheme) {
+    const fields = [entry.answer, entry.marking_notes, entry.numericalMethod?.finalAnswer, ...(entry.numericalMethod?.methodSteps ?? []).map(step => step.step), ...(entry.allocations ?? []).map(item => item.label)];
+    if (fields.some(field => typeof field === "string" && incorrectIntegerEqualities(field).length)) issues.push(`marking entry ${entry.slotId ?? "unknown"} contains an incorrect integer equality`);
+  }
+  return issues;
+}
+
+/**
+ * Unlike general quality heuristics, an explicit refusal or evidence disclaimer
+ * means the provider has declared the question/marking unusable.  It must never
+ * be persisted as an assessment draft.
+ */
+export function describeExplicitGroundingRejections(exam: SemanticExam): string[] {
+  const violations: string[] = [];
+  for (const question of exam.sections.flatMap((section) => section.questions)) {
+    if (EXPLICIT_GROUNDING_REJECTION.test(question.text)) {
+      violations.push(`${question.slotId} explicitly reports unsupported or insufficiently grounded content`);
+    }
+  }
+  for (const entry of exam.marking_scheme) {
+    const slotId = entry.slotId ?? "unknown slot";
+    const fields = [
+      entry.answer,
+      entry.marking_notes,
+      entry.numericalMethod?.finalAnswer,
+      ...(entry.numericalMethod?.methodSteps ?? []).map((step) => step.step),
+      ...(entry.allocations ?? []).map((allocation) => allocation.label),
+      ...(entry.rubric ?? []).map((criterion) => criterion.descriptor),
+    ];
+    if (fields.some((field) => typeof field === "string" && EXPLICIT_GROUNDING_REJECTION.test(field))) {
+      violations.push(`marking entry ${slotId} explicitly reports unsupported or insufficiently grounded content`);
+    }
+  }
   return [...new Set(violations)];
 }

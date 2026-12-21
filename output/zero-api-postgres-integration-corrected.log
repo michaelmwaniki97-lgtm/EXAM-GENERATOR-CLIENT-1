@@ -1,0 +1,114 @@
+
+> exam-generator@0.1.0 test:postgres-integration
+> node --env-file=.env.local scripts/run-postgres-integration-tests.mjs
+
+PASS lib\admin-reporting\postgres-admin-reporting.integration.test.ts
+PASS lib\ai\generation-checkpoint.integration.test.ts
+PASS lib\ai\paper-only-postgres.integration.test.ts
+PASS lib\app-settings-read\postgres-app-settings-read.integration.test.ts
+PASS lib\app-settings-write\postgres-app-settings-write.integration.test.ts
+PASS lib\assessment\sba-postgres.integration.test.ts
+PASS lib\better-auth\application-bridge.integration.test.ts
+PASS lib\better-auth\auth-import.integration.test.ts
+PASS lib\better-auth\credential-runtime.integration.test.ts
+PASS lib\better-auth\password-recovery-runtime.integration.test.ts
+PASS lib\better-auth\postgres-foundation.integration.test.ts
+PASS lib\catalog-write\postgres-catalog-write.integration.test.ts
+PASS lib\catalog\postgres-catalog.integration.test.ts
+PASS lib\curriculum-read\postgres-curriculum.integration.test.ts
+PASS lib\curriculum-write\postgres-curriculum-write.integration.test.ts
+PASS lib\db\postgres-rpc.integration.test.ts
+PASS lib\exam-read\postgres-exam-document.integration.test.ts
+PASS lib\exam-read\postgres-exam-read.integration.test.ts
+PASS lib\grounding\section-drafts.integration.test.ts
+PASS lib\identity-read\postgres-identity-read.integration.test.ts
+PASS lib\payment-attempt-read\postgres-payment-attempt-read.integration.test.ts
+PASS lib\payment-entitlement\postgres-payment-entitlement.integration.test.ts
+PASS lib\payment-reporting\postgres-payment-reporting.integration.test.ts
+PASS lib\payment-state-write\postgres-payment-state-write.integration.test.ts
+PASS lib\question-bank\postgres-question-bank-v1-lifecycle.integration.test.ts
+PASS lib\question-bank\postgres-question-bank.integration.test.ts
+PASS lib\scan-to-exam\archive.integration.test.ts
+PASS lib\scan-to-exam\collection.integration.test.ts
+FAIL lib\scan-to-exam\grounding-persistence.integration.test.ts
+✖ reviewed scan persists through the full generation RPC while forged scope, hash, selection, and revision fail (12.4569ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 753.7945
+
+✖ failing tests:
+
+test at lib\scan-to-exam\grounding-persistence.integration.test.ts:2:1046
+✖ reviewed scan persists through the full generation RPC while forged scope, hash, selection, and revision fail (12.4569ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  '55434' !== '55433'
+  
+      at TestContext.<anonymous> (C:\Users\USER\Documents\exam-generator-client1\lib\scan-to-exam\grounding-persistence.integration.test.ts:11:10)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '55434',
+    expected: '55433',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+PASS lib\scan-to-exam\local-ocr.integration.test.ts
+PASS lib\scan-to-exam\repository.integration.test.ts
+FAIL lib\teacher-notes\notes-schema.integration.test.ts
+✖ Teaching Notes migration permits private owner reads and rejects other teachers (236.4535ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6696.5972
+
+✖ failing tests:
+
+test at lib\teacher-notes\notes-schema.integration.test.ts:2:1259
+✖ Teaching Notes migration permits private owner reads and rejects other teachers (236.4535ms)
+  Error [DatabaseRpcError]: Choose a class and subject with active curriculum.
+      at transaction (C:\Users\USER\Documents\exam-generator-client1\lib\db\postgres-client.ts:69:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async NotesRepository.create (C:\Users\USER\Documents\exam-generator-client1\lib\teacher-notes\repository.ts:62:9)
+      at async TestContext.<anonymous> (C:\Users\USER\Documents\exam-generator-client1\lib\teacher-notes\notes-schema.integration.test.ts:27:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    code: undefined
+  }
+PASS lib\teacher-profile-write\postgres-teacher-profile-write.integration.test.ts
+PASS lib\textbook-read\postgres-textbook-read.integration.test.ts
+PASS lib\textbook-workflow\postgres-textbook-workflow.integration.test.ts
+PASS lib\textbooks\visual-evidence-postgres.integration.test.ts
+PASS lib\better-auth\finalization.integration.test.ts
+PASS lib\better-auth\identity-cutover.integration.test.ts
+PASS lib\better-auth\rollback-window.integration.test.ts
+PASS lib\better-auth\traffic-cutover.integration.test.ts
+{
+  "database": "exam_generator_ci_test",
+  "files": 40,
+  "passedFiles": 38,
+  "failedFiles": 2,
+  "blockedFiles": 0,
+  "tests": 40,
+  "passed": 37,
+  "failed": 2,
+  "blocked": 0,
+  "skipped": 1,
+  "failedFileNames": [
+    "lib/scan-to-exam/grounding-persistence.integration.test.ts",
+    "lib/teacher-notes/notes-schema.integration.test.ts"
+  ],
+  "blockedFileNames": []
+}

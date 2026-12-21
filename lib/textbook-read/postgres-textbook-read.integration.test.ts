@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
+import pg from "pg";
 import { closePostgresPool, getPostgresPool, withTrustedTransaction } from "../db/postgres-client.ts";
 import { PostgresTextbookReadRepository } from "./postgres.ts";
 
@@ -9,8 +10,20 @@ const ADMIN_DUAL_ROLE = "00000000-0000-4000-8000-000000000005";
 const UNKNOWN = "00000000-0000-4000-8000-000000000099";
 
 test("direct PostgreSQL textbook reads preserve scope, readiness, privacy, and role boundaries", async (context) => {
+  const targetDatabase = new URL(process.env.DATABASE_URL!).pathname.slice(1);
+  assert.match(targetDatabase, /_test$/);
+  const adminUrl = new URL(process.env.LOCAL_DATABASE_ADMIN_URL!);
+  adminUrl.pathname = `/${targetDatabase}`;
+  const admin = new pg.Client({ connectionString: adminUrl.href });
+  await admin.connect();
+  try {
+    const database = await admin.query<{name:string}>("select current_database() name");
+    assert.match(database.rows[0].name, /_test$/);
+    const publication = await admin.query<{ exists: boolean }>("select exists(select 1 from information_schema.columns where table_schema='public' and table_name='textbook_documents' and column_name='client1_authorized') as exists");
+    assert.equal(publication.rows[0].exists, true, "publication migration must provide the column");
+  } finally { await admin.end(); }
   const ids = Object.fromEntries(["gradeA", "gradeB", "subjectA", "subjectB", "bookReady", "bookOtherGrade", "bookOtherSubject",
-    "bookSameNamePublisher", "bookNoDocument", "bookTie", "readyOld", "readyNew", "processing", "failed", "readyNull", "tieA", "tieB"]
+    "bookSameNamePublisher", "bookNoDocument", "bookTie", "readyOld", "readyNew", "processing", "failed", "readyNull", "unpublished", "tieA", "tieB"]
     .map((key) => [key, randomUUID()]));
   await withTrustedTransaction(async (client) => {
     await client.query("insert into public.grades(id,name,level,sort_order) values ($1,$2,'primary',910),($3,$4,'primary',911)",
@@ -30,16 +43,17 @@ test("direct PostgreSQL textbook reads preserve scope, readiness, privacy, and r
       [ids.processing, ids.bookReady, "processing", "2026-04-01T00:00:00Z"],
       [ids.failed, ids.bookReady, "failed", "2026-05-01T00:00:00Z"],
       [ids.readyNull, ids.bookReady, "ready", null],
+      [ids.unpublished, ids.bookReady, "ready", "2026-06-01T00:00:00Z"],
       [ids.tieA, ids.bookTie, "ready", "2026-03-01T00:00:00Z"],
       [ids.tieB, ids.bookTie, "ready", "2026-03-01T00:00:00Z"],
     ] as const).entries()) {
       await client.query(`insert into public.textbook_documents
         (id,textbook_id,storage_path,original_filename,mime_type,file_size,content_sha256,processing_status,processing_error,
-         page_count,chunk_count,source_type,authorization_acknowledged,uploaded_by,created_at,processed_at)
-        values ($1,$2,$3,$4,'application/pdf',80,$5,$6,$7,$8,$9,'oer',true,$10,$11,$12)`,
+         page_count,chunk_count,source_type,authorization_acknowledged,client1_authorized,uploaded_by,created_at,processed_at)
+        values ($1,$2,$3,$4,'application/pdf',80,$5,$6,$7,$8,$9,'oer',true,$13,$10,$11,$12)`,
         [id, textbookId, `textbooks/${textbookId}/${id}/fixture-${index}.pdf`, `fixture-${index}.pdf`, String(index + 1).repeat(64), status,
           status === "failed" ? "Synthetic failure" : null, status === "ready" ? index + 1 : null, status === "ready" ? index + 2 : null,
-          uploadedBy, `2026-0${index + 1}-01T00:00:00Z`, processedAt]);
+          uploadedBy, `2026-${String(index + 1).padStart(2,"0")}-01T00:00:00Z`, processedAt, id !== ids.unpublished]);
     }
   });
   context.after(async () => {
@@ -53,20 +67,20 @@ test("direct PostgreSQL textbook reads preserve scope, readiness, privacy, and r
     } finally { await closePostgresPool(); }
   });
 
-  const admin = new PostgresTextbookReadRepository(ADMIN_DUAL_ROLE, "admin");
+  const adminReads = new PostgresTextbookReadRepository(ADMIN_DUAL_ROLE, "admin");
   const teacher = new PostgresTextbookReadRepository(TEACHER, "teacher");
   const unknownTeacher = new PostgresTextbookReadRepository(UNKNOWN, "teacher");
-  const duplicateCandidates = await admin.listTextbooksForDuplicateCheck(ids.subjectA, ids.gradeA);
+  const duplicateCandidates = await adminReads.listTextbooksForDuplicateCheck(ids.subjectA, ids.gradeA);
   assert.deepEqual(new Set(duplicateCandidates.map((row) => row.id)), new Set([ids.bookReady, ids.bookSameNamePublisher, ids.bookTie]));
   assert.ok(duplicateCandidates.filter((row) => row.name === "Ready fixture").length === 2, "publisher does not change the candidate duplicate rule");
-  assert.deepEqual((await admin.listTextbooksForDuplicateCheck(ids.subjectA, ids.gradeB)).map((row) => row.id), [ids.bookOtherGrade]);
-  assert.deepEqual((await admin.listTextbooksForDuplicateCheck(ids.subjectB, ids.gradeA)).map((row) => row.id).sort(), [ids.bookNoDocument, ids.bookOtherSubject].sort());
-  assert.deepEqual(await admin.listTextbooksForDuplicateCheck(randomUUID(), randomUUID()), []);
-  assert.equal(await admin.textbookExists(ids.bookReady), true);
-  assert.equal(await admin.textbookExists(randomUUID()), false);
-  const documents = (await admin.listAdminTextbookDocuments()).filter((row) => row.textbook_id === ids.bookReady);
-  assert.equal(documents.length, 5);
-  assert.ok(documents.every((row) => Object.keys(row).sort().join() === "chunk_count,created_at,file_size,id,original_filename,page_count,processing_error,processing_status,source_type,textbook_id"));
+  assert.deepEqual((await adminReads.listTextbooksForDuplicateCheck(ids.subjectA, ids.gradeB)).map((row) => row.id), [ids.bookOtherGrade]);
+  assert.deepEqual((await adminReads.listTextbooksForDuplicateCheck(ids.subjectB, ids.gradeA)).map((row) => row.id).sort(), [ids.bookNoDocument, ids.bookOtherSubject].sort());
+  assert.deepEqual(await adminReads.listTextbooksForDuplicateCheck(randomUUID(), randomUUID()), []);
+  assert.equal(await adminReads.textbookExists(ids.bookReady), true);
+  assert.equal(await adminReads.textbookExists(randomUUID()), false);
+  const documents = (await adminReads.listAdminTextbookDocuments()).filter((row) => row.textbook_id === ids.bookReady);
+  assert.equal(documents.length, 6);
+  assert.ok(documents.every((row) => Object.keys(row).sort().join() === "chunk_count,client1_authorized,created_at,file_size,id,original_filename,page_count,processing_error,processing_status,source_type,textbook_id"));
   assert.ok(documents.every((row) => typeof row.file_size === "number" && typeof row.created_at === "string"));
   assert.ok(!JSON.stringify(documents).includes("storage_path") && !JSON.stringify(documents).includes("uploaded_by"));
 
@@ -75,6 +89,12 @@ test("direct PostgreSQL textbook reads preserve scope, readiness, privacy, and r
   assert.equal(await teacher.getTextbookForGrounding(ids.bookReady, ids.subjectA, ids.gradeB), null);
   assert.equal(await teacher.getReadyDocumentId(ids.bookReady), ids.readyNull, "historical DESC ordering leaves PostgreSQL's default NULLS FIRST behavior intact");
   assert.equal(await teacher.getReadyDocumentId(ids.bookReady, ids.readyOld), ids.readyOld);
+  assert.equal(await teacher.getReadyDocumentId(ids.bookReady, ids.unpublished), null, "READY alone does not publish an admin PDF to teachers");
+  await withTrustedTransaction(client => client.query(
+    "update public.textbook_documents set client1_authorized=true where id=$1 and processing_status='ready' and authorization_acknowledged=true and chunk_count>0 and page_count>0",
+    [ids.unpublished],
+  ));
+  assert.equal(await teacher.getReadyDocumentId(ids.bookReady, ids.unpublished), ids.unpublished, "publishing exposes only the approved document");
   assert.equal(await teacher.getReadyDocumentId(ids.bookReady, ids.processing), null);
   assert.equal(await teacher.getReadyDocumentId(ids.bookReady, ids.failed), null);
   assert.equal(await teacher.getReadyDocumentId(ids.bookReady, randomUUID()), null, "missing persisted provenance document remains rejected");
@@ -84,7 +104,7 @@ test("direct PostgreSQL textbook reads preserve scope, readiness, privacy, and r
   assert.equal(await teacher.getReadyDocumentId(ids.bookTie, ids.readyOld), null, "a ready document from another textbook cannot satisfy provenance");
 
   await assert.rejects(() => teacher.listAdminTextbookDocuments(), /Administrator access/);
-  await assert.rejects(() => admin.getReadyDocumentId(ids.bookReady), /Teacher access/);
+  await assert.rejects(() => adminReads.getReadyDocumentId(ids.bookReady), /Teacher access/);
   await assert.rejects(() => unknownTeacher.getReadyDocumentId(ids.bookReady), /Teacher access/);
   await assert.rejects(() => getPostgresPool().query("select id from public.textbook_documents"), /permission denied/);
 });

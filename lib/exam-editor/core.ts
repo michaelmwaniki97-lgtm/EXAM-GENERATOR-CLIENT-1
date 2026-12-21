@@ -11,6 +11,8 @@ import {
 import { describeSemanticViolations } from "../ai/semantic-quality.ts";
 import { isSafeEducationalText, validateQuestionStimuli } from "../assessment/rich-content.ts";
 import { validateNumericalMethod, validateRubricCriteria } from "../assessment/marking-models.ts";
+import { validateQuestionResourceIntegrity } from "../assessment/resources.ts";
+import type { QuestionPartContent } from "../assessment/question-hierarchy.ts";
 
 export const EDITOR_LIMITS = {
   questionText: 8_000,
@@ -32,10 +34,15 @@ export type EditableSlotInput = {
   questionText: string;
   options?: string[];
   answer: string;
+  correctOptionIndex?: number;
+  /** Server-derived original key text; detects an edited/replaced correct option. */
+  correctOptionText?: string;
   markingNotes: string;
   allocationLabels: string[];
   stimulusTextEdits?: Array<{ id: string; content: string }>;
   rubricDescriptors?: string[];
+  partTextEdits?: Array<{ id: string; text: string }>;
+  partMarkingEdits?: Array<{ id: string; answer: string; guidance: string }>;
 };
 
 export class ExamEditorError extends Error {}
@@ -71,6 +78,9 @@ export function storedContentForDisplayOrThrow(
       }
       if (validateQuestionVisual(question.visual).length) throw new ExamEditorError(INVALID_STORED_CONTENT_MESSAGE);
       if (validateQuestionStimuli(question.stimuli, ["passage", "extract", "table", "dataset", "graph", "diagram"]).length) throw new ExamEditorError(INVALID_STORED_CONTENT_MESSAGE);
+      if (question.resources !== undefined && validateQuestionResourceIntegrity(question).errors.length) throw new ExamEditorError(INVALID_STORED_CONTENT_MESSAGE);
+      if (question.printedMarks !== undefined && (!Number.isInteger(question.printedMarks) || Number(question.printedMarks) < Number(question.marks))) throw new ExamEditorError(INVALID_STORED_CONTENT_MESSAGE);
+      if (question.parts !== undefined && (!Array.isArray(question.parts) || !safeStoredParts(question.parts))) throw new ExamEditorError(INVALID_STORED_CONTENT_MESSAGE);
     }
   }
   let marking: StoredMarkingContent | undefined;
@@ -79,14 +89,25 @@ export function storedContentForDisplayOrThrow(
     for (const entry of markingContent.entries) {
       if (!record(entry) || !optionalSafeText(entry.slotId, 120) || !Number.isInteger(entry.number) || !Number.isInteger(entry.marks) || Number(entry.marks) <= 0 || !safeTextOrEmpty(entry.marking_notes, EDITOR_LIMITS.markingNotes)) throw new ExamEditorError(INVALID_STORED_CONTENT_MESSAGE);
       if (entry.answer !== undefined && !isSafeEducationalText(entry.answer, EDITOR_LIMITS.answer)) throw new ExamEditorError(INVALID_STORED_CONTENT_MESSAGE);
+      if (entry.correctOptionIndex !== undefined && (!Number.isInteger(entry.correctOptionIndex) || Number(entry.correctOptionIndex) < 0 || Number(entry.correctOptionIndex) > 3)) throw new ExamEditorError(INVALID_STORED_CONTENT_MESSAGE);
       if (entry.markingModel !== undefined && !["point_based", "numerical_method", "essay_rubric", "composition_rubric", "practical_rubric", "performance_rubric"].includes(String(entry.markingModel))) throw new ExamEditorError(INVALID_STORED_CONTENT_MESSAGE);
       if (entry.rubric !== undefined && (!Number.isInteger(entry.marks) || validateRubricCriteria(entry.rubric, Number(entry.marks)).length)) throw new ExamEditorError(INVALID_STORED_CONTENT_MESSAGE);
       if (entry.numericalMethod !== undefined && (!Number.isInteger(entry.marks) || validateNumericalMethod(entry.numericalMethod, Number(entry.marks)).length)) throw new ExamEditorError(INVALID_STORED_CONTENT_MESSAGE);
       if (entry.allocations !== undefined && (!Array.isArray(entry.allocations) || entry.allocations.length > 200 || entry.allocations.some((allocation) => !record(allocation) || !isSafeEducationalText(allocation.label, EDITOR_LIMITS.allocationLabel) || !Number.isInteger(allocation.marks) || Number(allocation.marks) <= 0))) throw new ExamEditorError(INVALID_STORED_CONTENT_MESSAGE);
+      if (entry.printedMarks !== undefined && (!Number.isInteger(entry.printedMarks) || Number(entry.printedMarks) < Number(entry.marks))) throw new ExamEditorError(INVALID_STORED_CONTENT_MESSAGE);
+      if (entry.partMarking !== undefined && (!Array.isArray(entry.partMarking) || entry.partMarking.length > 200 || entry.partMarking.some((part) => !record(part) || typeof part.id !== "string" || !isSafeEducationalText(part.answer, EDITOR_LIMITS.answer) || !isSafeEducationalText(part.guidance, EDITOR_LIMITS.markingNotes) || !Number.isInteger(part.marks) || Number(part.marks) <= 0))) throw new ExamEditorError(INVALID_STORED_CONTENT_MESSAGE);
     }
     marking = markingContent as StoredMarkingContent;
   }
   return { exam: examContent as StoredExamContent, ...(marking ? { marking } : {}) };
+}
+
+function safeStoredParts(parts: unknown[], depth = 0): boolean {
+  return depth <= 8 && parts.length <= 200 && parts.every(part => record(part) && typeof part.id === "string" && isSafeEducationalText(part.text, EDITOR_LIMITS.questionText) && (part.children === undefined || (Array.isArray(part.children) && safeStoredParts(part.children, depth + 1))));
+}
+
+function flatPartContent(parts: readonly QuestionPartContent[]): QuestionPartContent[] {
+  return parts.flatMap(part => [part, ...flatPartContent(part.children ?? [])]);
 }
 
 function clean(value: string, label: string, max: number): string {
@@ -123,6 +144,7 @@ export function editableExamOrThrow(
   ) {
     throw new ExamEditorError("This historical exam uses an older format and cannot be edited safely.");
   }
+  if (exam.meta.blueprint.questionSlots.some(slot => slot.partContract?.length)) validateCanonicalStructure(exam, marking, exam.meta.blueprint);
   return { exam, marking, blueprint: exam.meta.blueprint };
 }
 
@@ -146,6 +168,8 @@ export function validateCanonicalStructure(
   marking: StoredMarkingContent,
   blueprint: ExamBlueprint
 ): void {
+  const resourceErrors = exam.sections.flatMap((section) => section.questions).flatMap((question) => question.resources === undefined ? [] : validateQuestionResourceIntegrity(question).errors);
+  if (resourceErrors.length) throw new ExamEditorError(`This exam cannot be edited safely: ${resourceErrors.join("; ")}`);
   const problems = describeStructuralViolations(generated(exam, marking), blueprint);
   if (problems.length) {
     throw new ExamEditorError(`This exam cannot be edited safely: ${problems.join("; ")}`);
@@ -166,6 +190,7 @@ export function applyEditableChanges(
   const changedAnswerSlots = new Set<string>();
   const changedMarkingNotesSlots = new Set<string>();
   const changedAllocationSlots = new Set<string>();
+  const contracts = new Map(blueprint.questionSlots.map(slot => [slot.id, slot.partContract]));
 
   const nextSections = exam.sections.map((section) => ({
     ...section,
@@ -197,9 +222,20 @@ export function applyEditableChanges(
       const stimulusContent = new Map(stimulusEdits.map((edit) => [edit.id, clean(edit.content, `Question ${question.number} stimulus`, 5_000)]));
       const stimuli = question.stimuli?.map((stimulus) => (stimulus.type === "passage" || stimulus.type === "extract") ? { ...stimulus, content: stimulusContent.get(stimulus.id)! } : stimulus);
       const stimulusChanged = JSON.stringify(stimuli ?? []) !== JSON.stringify(question.stimuli ?? []);
-      if (!changed && !stimulusChanged) return question;
+      const contract = contracts.get(question.slotId);
+      let parts = question.parts;
+      if (contract?.length) {
+        const edits = input.partTextEdits;
+        const original = flatPartContent(question.parts ?? []);
+        if (!edits || edits.length !== original.length || edits.some((part, index) => part.id !== original[index].id)) throw new ExamEditorError(`Question ${question.number} part structure cannot be changed.`);
+        const edited = new Map(edits.map(part => [part.id, clean(part.text, `Question ${question.number} part ${part.id}`, EDITOR_LIMITS.questionText)]));
+        const updateParts = (nodes: readonly QuestionPartContent[]): QuestionPartContent[] => nodes.map(part => ({ ...part, text: edited.get(part.id)!, ...(part.children ? { children: updateParts(part.children) } : {}) }));
+        parts = updateParts(question.parts ?? []);
+      } else if (input.partTextEdits?.length) throw new ExamEditorError(`Question ${question.number} does not accept parts.`);
+      const partsChanged = JSON.stringify(parts) !== JSON.stringify(question.parts);
+      if (!changed && !stimulusChanged && !partsChanged) return question;
       changedQuestionSlots.add(question.slotId);
-      return { ...question, ...(visualRemoved ? { visual: undefined } : {}), text, ...(options ? { options } : {}), ...(stimuli ? { stimuli } : {}) };
+      return { ...question, ...(visualRemoved ? { visual: undefined } : {}), text, ...(options ? { options } : {}), ...(stimuli ? { stimuli } : {}), ...(parts ? { parts } : {}) };
     }),
   }));
 
@@ -211,9 +247,23 @@ export function applyEditableChanges(
     const markingNotes = clean(input.markingNotes, `Question ${entry.number} marking notes`, EDITOR_LIMITS.markingNotes);
     const allocationLabels = allocations.map((_allocation, index) => clean(input.allocationLabels[index], `Question ${entry.number} marking point ${index + 1}`, EDITOR_LIMITS.allocationLabel));
     let answer = entry.answer;
+    let correctOptionIndex = entry.correctOptionIndex;
     let numericalMethod = entry.numericalMethod;
     let rubric = entry.rubric;
-    if ((entry.markingModel ?? "point_based") === "point_based") answer = clean(input.answer, `Question ${entry.number} model answer`, EDITOR_LIMITS.answer);
+    const contract = contracts.get(entry.slotId!);
+    let partMarking = entry.partMarking;
+    if (contract?.length) {
+      const edits = input.partMarkingEdits;
+      if (!edits || !partMarking || edits.length !== partMarking.length || edits.some((part, index) => part.id !== partMarking![index].id)) throw new ExamEditorError(`Question ${entry.number} part marking structure cannot be changed.`);
+      partMarking = partMarking.map((part, index) => ({ ...part, answer: clean(edits[index].answer, `Question ${entry.number} part ${part.id} answer`, EDITOR_LIMITS.answer), guidance: clean(edits[index].guidance, `Question ${entry.number} part ${part.id} guidance`, EDITOR_LIMITS.markingNotes) }));
+    } else if (input.partMarkingEdits?.length) throw new ExamEditorError(`Question ${entry.number} does not accept part marking.`);
+    if ((entry.markingModel ?? "point_based") === "point_based" && !contract?.length) answer = clean(input.answer, `Question ${entry.number} model answer`, EDITOR_LIMITS.answer);
+    const question = nextSections.flatMap(section => section.questions).find(item => item.slotId === entry.slotId)!;
+    if (question.type === "objective" && (entry.correctOptionIndex !== undefined || input.correctOptionIndex !== undefined)) {
+      if (!Number.isInteger(input.correctOptionIndex) || input.correctOptionIndex! < 0 || input.correctOptionIndex! >= (question.options?.length ?? 0)) throw new ExamEditorError(`Question ${entry.number} needs one valid correct option.`);
+      if (input.correctOptionText !== undefined && entry.correctOptionIndex === input.correctOptionIndex && input.correctOptionText !== question.options![input.correctOptionIndex!]) throw new ExamEditorError(`Question ${entry.number} changed its previously correct option. Select the correct option again before saving.`);
+      correctOptionIndex = input.correctOptionIndex;
+    } else if (input.correctOptionIndex !== undefined) throw new ExamEditorError(`Question ${entry.number} does not accept an MCQ answer key.`);
     if (entry.markingModel === "numerical_method") {
       numericalMethod = { ...entry.numericalMethod!, finalAnswer: clean(input.answer, `Question ${entry.number} final answer`, EDITOR_LIMITS.answer) };
     }
@@ -222,7 +272,7 @@ export function applyEditableChanges(
       if (descriptors.length !== entry.rubric.length) throw new ExamEditorError(`Question ${entry.number} rubric structure cannot be changed.`);
       rubric = entry.rubric.map((criterion, index) => ({ ...criterion, descriptor: clean(descriptors[index], `Question ${entry.number} rubric descriptor`, 800) }));
     } else if (input.rubricDescriptors?.length) throw new ExamEditorError(`Question ${entry.number} does not accept rubric criteria.`);
-    const answerChanged = answer !== entry.answer || JSON.stringify(numericalMethod) !== JSON.stringify(entry.numericalMethod) || JSON.stringify(rubric) !== JSON.stringify(entry.rubric);
+    const answerChanged = answer !== entry.answer || correctOptionIndex !== entry.correctOptionIndex || JSON.stringify(numericalMethod) !== JSON.stringify(entry.numericalMethod) || JSON.stringify(rubric) !== JSON.stringify(entry.rubric) || JSON.stringify(partMarking) !== JSON.stringify(entry.partMarking);
     const markingNotesChanged = markingNotes !== entry.marking_notes;
     const allocationsChanged = !sameStrings(allocationLabels, allocations.map((allocation) => allocation.label));
     const changed = answerChanged || markingNotesChanged || allocationsChanged;
@@ -231,7 +281,7 @@ export function applyEditableChanges(
     if (markingNotesChanged) changedMarkingNotesSlots.add(entry.slotId!);
     if (allocationsChanged) changedAllocationSlots.add(entry.slotId!);
     const base = { ...entry, marking_notes: markingNotes };
-    if ((entry.markingModel ?? "point_based") === "point_based") return { ...base, answer, allocations: allocations.map((allocation, index) => ({ ...allocation, label: allocationLabels[index] })) };
+    if ((entry.markingModel ?? "point_based") === "point_based") return { ...base, ...(contract?.length ? { partMarking } : { answer }), ...(question.type === "objective" ? { correctOptionIndex } : {}), allocations: allocations.map((allocation, index) => ({ ...allocation, label: allocationLabels[index] })) };
     if (entry.markingModel === "numerical_method") return { ...base, numericalMethod };
     return { ...base, rubric };
   });

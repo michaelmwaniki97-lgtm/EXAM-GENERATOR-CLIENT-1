@@ -1,0 +1,3 @@
+import { scanToExamContext } from "@/lib/scan-to-exam/repository";
+import { readPrivateScan } from "@/lib/scan-to-exam/storage";
+export async function GET(_request:Request,{params}:{params:Promise<{sessionId:string;cropId:string}>}) { try { const {repository}=await scanToExamContext(),q=await params,crop=await repository.crop(q.sessionId,q.cropId),bytes=await readPrivateScan(crop.storage_key);return new Response(Buffer.from(bytes),{headers:{"Content-Type":crop.mime_type,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Content-Disposition":"inline"}}); }catch{return new Response("Not found",{status:404});} }

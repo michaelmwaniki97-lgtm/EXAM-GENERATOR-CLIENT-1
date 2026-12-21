@@ -64,7 +64,7 @@ test("generation idempotency reuses one logical request and retains its result e
   assert.match(migration, /exams_teacher_generation_request_unique/);
   assert.match(examAction, /await persistGeneratedExam\([\s\S]*?requestId/);
   assert.match(migration, /'generated', p_request_key, p_exam_content/);
-  assert.ok(generateBody.indexOf("claimFullGeneration") < generateBody.indexOf("prepareTextbookGrounding"));
+  assert.ok(generateBody.indexOf("claimFullGeneration") < generateBody.indexOf("prepareCombinedGrounding"));
   assert.ok(generateBody.indexOf("claimFullGeneration") < generateBody.indexOf("await callAi"));
 });
 
@@ -87,7 +87,7 @@ test("generation persistence and reservation completion use one atomic RPC", () 
 test("generation response-loss replay returns the committed exam without provider work", () => {
   assert.match(migration, /v_existing\.status = 'completed'[\s\S]*?v_existing\.result_exam_id/);
   const completed = generateBody.indexOf('claim.outcome === "completed"');
-  assert.ok(completed > 0 && completed < generateBody.indexOf("prepareTextbookGrounding"));
+  assert.ok(completed > 0 && completed < generateBody.indexOf("prepareCombinedGrounding"));
   assert.ok(completed < generateBody.indexOf("await callAi"));
   assert.match(migration, /exams_teacher_generation_request_unique/);
 });

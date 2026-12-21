@@ -10,6 +10,7 @@ const review = read("./step-review.tsx");
 const action = read("../../app/actions/exams.ts");
 const rules = read("../../lib/assessment/rules.ts");
 const blueprintSummary = read("./blueprint-summary.tsx");
+const subjectStep = read("./step-subject.tsx");
 
 test("KJSEA presentation uses KJSEA practice terminology and disclaims issuance", () => {
   assert.match(assessment, /Verified KJSEA practice profile/);
@@ -40,4 +41,24 @@ test("persisted legacy verification status has an explicit compatible scope", ()
 test("unknown official section splits are displayed as generation allocations", () => {
   assert.match(blueprintSummary, /generation allocation \(official split unknown\)/);
   assert.match(blueprintSummary, /markAuthority === "GENERATION_FLEXIBLE"/);
+});
+
+test("the assessment step distinguishes teacher-defined classroom categories from official papers", () => {
+  assert.match(assessment, /Teacher-Customized CBC\/CBE/);
+  assert.match(assessment, /Classroom assessment component/);
+  assert.match(assessment, /task\/rubric contract required/);
+  assert.match(assessment, /Written assessments and SBA written tools are currently generation-ready/);
+  assert.match(assessment, /component\.category === "WRITTEN" \|\| component\.category === "SBA_WRITTEN"/);
+  assert.match(assessment, /resolveTeacherDefinedCbcComponents/);
+  assert.match(assessment, /School question format/);
+  assert.match(assessment, /Each MCQ is one mark/);
+  assert.match(assessment, /Mixed MCQ and written/);
+  assert.match(assessment, /schoolMcqCount/);
+});
+
+test("scan source keeps the subject selector and hides textbook-only controls", () => {
+  assert.match(subjectStep, /htmlFor="subject"/);
+  assert.match(subjectStep, /data\.sourceMode !== "teacher_scan" && <div>/);
+  assert.match(subjectStep, /Reviewed Scan-to-Exam evidence/);
+  assert.match(subjectStep, /A ready textbook and manual topic selection are not required/);
 });

@@ -27,7 +27,11 @@ test("supported Grades and Forms map to the correct education system", () => {
   assert.equal(inferEducationSystem("Form 4"), "8-4-4");
   assert.equal(isSupportedNewExamGrade("Grade 9", "Junior School"), true);
   assert.equal(isSupportedNewExamGrade("Form 1", "Secondary"), true);
-  assert.equal(isSupportedNewExamGrade("Grade 10", "Senior School"), false);
+  assert.equal(isSupportedNewExamGrade("Grade 10", "Senior School"), true);
+  assert.equal(isSupportedNewExamGrade("Grade 11", "Senior School"), true);
+  assert.equal(isSupportedNewExamGrade("Grade 12", "Senior School"), true);
+  assert.equal(isSupportedNewExamGrade("Grade 10", "Junior School"), false);
+  assert.equal(isSupportedNewExamGrade("Grade 13", "Senior School"), false);
   assert.equal(isSupportedNewExamGrade("PP1", "Pre-Primary"), false);
 });
 

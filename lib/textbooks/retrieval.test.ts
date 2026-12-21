@@ -15,6 +15,14 @@ test("retrieval respects a selected document and bounded top-k", async () => {
 test("empty intent returns no fake grounding", async () => {
   assert.deepEqual(await retrieveTextbookContextCore({ textbookId: "book-a", curriculumIds: [], query: "" }, { embedQuery: async () => { throw new Error("unused"); }, match: async () => [] }), []);
 });
+test("weak matches fail closed instead of becoming textbook evidence", async () => {
+  const weak = { ...row("book-a", "weak"), relevanceScore: 0.12 };
+  const result = await retrieveTextbookContextCore(
+    { textbookId: "book-a", curriculumIds: ["topic-a"], query: "photosynthesis" },
+    { embedQuery: async () => [1], match: async () => [weak] }
+  );
+  assert.deepEqual(result, []);
+});
 test("curriculum-aware query includes hierarchy and outcomes", () => {
   const query = buildCurriculumRetrievalQuery({ subjectName: "Chemistry", gradeName: "Form 3", topics: [{ strandName: "Mole", subStrandName: "Molar gas volume", outcomes: ["Calculate gas volumes"] }] });
   assert.match(query, /Mole > Molar gas volume/); assert.match(query, /Calculate gas volumes/);

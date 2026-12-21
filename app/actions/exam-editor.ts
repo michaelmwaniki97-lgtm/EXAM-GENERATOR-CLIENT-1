@@ -1,5 +1,6 @@
 "use server";
 
+import type { GroundingManifest, GroundingEvidence } from "@/lib/grounding/core";
 import { revalidatePath } from "next/cache";
 import { UUID_PATTERN } from "@/lib/admin/validation";
 import { DatabaseRpcError, getTrustedRpcDatabase } from "@/lib/db";
@@ -10,6 +11,8 @@ import { prepareRegenerationGrounding } from "@/lib/exam-editor/regeneration-gro
 import type { GroundingProvenance } from "@/lib/textbooks/exam-grounding";
 import { acquiredOrThrow, claimQuestionRegeneration, failAiReservation, persistRegeneratedQuestion } from "@/lib/ai/abuse-controls";
 import { AiAbuseControlError } from "@/lib/ai/abuse-controls-core";
+import { markManualEdit, markRegenerated } from "@/lib/provenance/question-provenance";
+import { restorePinnedExamGrounding } from "@/lib/exam-editor/restore-grounding";
 
 export type ExamEditorActionResult = { ok: true; revision: number } | { ok: false; error: string; stale?: boolean };
 type CanonicalExam = { id: string; teacher_id: string; subject_id: string; grade_id: string; exam_type: string; difficulty: string; status: string; revision: number; content: StoredExamContent; marking_schemes: Array<{ content: StoredMarkingContent }> };
@@ -72,10 +75,12 @@ export async function saveExamEdits(examId: string, expectedRevision: number, in
     const { exam, marking, teacherId } = await loadCanonical(examId);
     stage = "validation";
     const next = applyEditableChanges(exam.content, marking, inputs);
+    const states = (exam.content.meta.questionProvenance as Record<string, { lifecycle?: string }> | undefined) ?? {};
+    if (next.changedSlotIds.some((slotId) => states[slotId]?.lifecycle === "locked")) throw new ExamEditorError("Locked questions cannot be edited. Unlock the question first.");
     diagnostic("merge", "result=ok");
     diagnostic("validation", "result=ok");
     stage = "rpc_call";
-    return persist(exam, teacherId, expectedRevision, next.exam, next.marking);
+    return persist(exam, teacherId, expectedRevision, { ...next.exam, meta: { ...next.exam.meta, questionProvenance: markManualEdit(next.exam.meta.questionProvenance, next.changedSlotIds) } }, next.marking);
   } catch (error) {
     const reason = error instanceof ExamEditorError ? error.message : "unexpected_server_error";
     diagnostic(stage, `result=failed reason=${reason}`);
@@ -96,6 +101,7 @@ export async function regenerateExamQuestion(examId: string, slotId: string, exp
     stage = "target_contract";
     const slot = blueprint.questionSlots.find((item) => item.id === slotId);
     if (!slot) throw new ExamEditorError("The requested question does not belong to this exam.");
+    if ((exam.content.meta.questionProvenance as Record<string, { lifecycle?: string }> | undefined)?.[slotId]?.lifecycle === "locked") throw new ExamEditorError("Locked questions cannot be regenerated. Unlock the question first.");
     if (mode === "visual" && !exam.content.sections.flatMap(section => section.questions).find(question => question.slotId === slotId)?.visual) throw new ExamEditorError("This question has no visual to regenerate.");
     regenerationDiagnostic(slotId, stage, "ok");
     stage = "reservation";
@@ -112,18 +118,27 @@ export async function regenerateExamQuestion(examId: string, slotId: string, exp
     try {
     const meta = exam.content.meta as StoredExamContent["meta"] & { subjectName?: string; gradeName?: string; textbookName?: string | null; textbookGrounding?: GroundingProvenance | null; questionGrounding?: Record<string, GroundingProvenance> };
     let textbookName: string | undefined; let textbookContext; let provenance: GroundingProvenance | undefined;
+    if (!meta.client1Grounding && !meta.textbookGrounding) throw new ExamEditorError("This historical exam has no pinned sources. Create a new grounded assessment to regenerate safely.");
+    let combinedGrounding: GroundingEvidence | undefined;
     stage = "grounding";
-    if (meta.textbookGrounding) {
+    if (meta.client1Grounding) {
+      combinedGrounding = await restorePinnedExamGrounding(meta.client1Grounding as GroundingManifest, exam, slot.curriculumTargetIds, blueprint);
+      textbookContext = {textbookId:combinedGrounding.textbookId,chunks:combinedGrounding.textbookEvidence,visuals:combinedGrounding.textbookVisualEvidence ?? []};
+    }
+    if (meta.textbookGrounding && !combinedGrounding) {
       const targets = blueprint.topicAllocations.filter((topic) => slot.curriculumTargetIds.includes(topic.curriculumId));
       const grounding = await prepareRegenerationGrounding({ provenance: meta.textbookGrounding, subjectId: exam.subject_id, gradeId: exam.grade_id, subjectName: meta.subjectName ?? blueprint.subjectName, gradeName: meta.gradeName ?? blueprint.gradeName, curriculumIds: slot.curriculumTargetIds, topics: targets.map((topic) => ({ strandName: topic.parentName, subStrandName: topic.displayName, outcomes: [] })) });
       textbookName = grounding.textbookName; textbookContext = grounding.context; provenance = grounding.provenance;
     }
     regenerationDiagnostic(slotId, stage, "ok");
     stage = "generation";
-    const regenerated = await regenerateQuestion({ mode, exam: exam.content, marking, blueprint, slotId, subjectName: meta.subjectName ?? blueprint.subjectName, gradeName: meta.gradeName ?? blueprint.gradeName, examType: exam.exam_type, difficulty: exam.difficulty, textbookName, textbookContext });
+    const regenerated = await regenerateQuestion({ mode, exam: exam.content, marking, blueprint, slotId, subjectName: meta.subjectName ?? blueprint.subjectName, gradeName: meta.gradeName ?? blueprint.gradeName, examType: exam.exam_type, difficulty: exam.difficulty, textbookName, textbookContext, grounding: combinedGrounding });
     regenerationDiagnostic(slotId, stage, "ok");
-    const nextExam = provenance ? { ...regenerated.exam, meta: { ...regenerated.exam.meta, questionGrounding: { ...(meta.questionGrounding ?? {}), [slotId]: provenance } } } : regenerated.exam;
+    const regeneratedResources = regenerated.exam.sections.flatMap(section => section.questions).find(question => question.slotId === slotId)?.resources;
+    const questionProvenance = markRegenerated(meta.questionProvenance, slotId, regeneratedResources);
+    const nextExam = { ...regenerated.exam, meta: { ...regenerated.exam.meta, ...(provenance ? { questionGrounding: { ...(meta.questionGrounding ?? {}), [slotId]: provenance } } : {}), ...(questionProvenance ? { questionProvenance } : {}) } };
     stage = "rpc_call";
+    if (meta.client1Grounding) await restorePinnedExamGrounding(meta.client1Grounding as GroundingManifest, exam, slot.curriculumTargetIds, blueprint);
     const revision = await persistRegeneratedQuestion({ teacherId, reservationId, requestId, examId, slotId, expectedRevision, examContent: nextExam, markingContent: regenerated.marking });
     reservationClosed = true;
     revalidatePath(`/teacher/exams/${exam.id}`); revalidatePath(`/teacher/exams/${exam.id}/edit`); revalidatePath(`/teacher/exams/${exam.id}/marking-scheme`);

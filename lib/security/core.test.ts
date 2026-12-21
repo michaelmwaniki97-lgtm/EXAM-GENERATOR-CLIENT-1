@@ -102,8 +102,11 @@ test("authenticated clients cannot bypass canonical exam persistence", () => {
   assert.doesNotMatch(generation, /teacherId:\s*data\.|claimFullGeneration\(data\./);
   assert.match(action, /buildExamBlueprint\(\{/);
   assert.match(action, /validateNewExamCurriculumSelection\(\{/);
+  const groundingGradeGuard = generation.indexOf("validateSourceTextbookSelections({");
+  assert.ok(groundingGradeGuard >= 0 && groundingGradeGuard < generation.indexOf("claimFullGeneration"));
 
   const abuseControls = read("lib/ai/abuse-controls.ts");
+  const persistenceCore = read("lib/ai/persistence-core.ts");
   const databaseFactory = read("lib/db/index.ts");
   const databaseConfig = read("lib/db/config.ts");
   const postgresClient = read("lib/db/postgres-client.ts");
@@ -111,7 +114,8 @@ test("authenticated clients cannot bypass canonical exam persistence", () => {
     assert.match(source, /^import "server-only";/);
   }
   assert.match(abuseControls, /const database = getTrustedRpcDatabase\(\);[\s\S]*?database\.claimAiGeneration/);
-  assert.match(abuseControls, /getTrustedRpcDatabase\(\)\.persistGeneratedExam/);
+  assert.match(abuseControls, /persistGeneratedExamCore\(getTrustedRpcDatabase\(\), input\)/);
+  assert.match(persistenceCore, /database\.persistGeneratedExam\(\{/);
   assert.match(databaseFactory, /export function getTrustedRpcDatabase\(\): TrustedRpcDatabase/);
   assert.doesNotMatch(databaseFactory, /getTrustedRpcDatabase\([^)]/);
   assert.match(databaseConfig, /environment: Environment = process\.env/);

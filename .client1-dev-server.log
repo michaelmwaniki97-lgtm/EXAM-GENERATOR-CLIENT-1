@@ -1,0 +1,121 @@
+
+> exam-generator@0.1.0 dev
+> next dev --hostname 127.0.0.1 --port 3001
+
+▲ Next.js 16.3.0 (Turbopack)
+- Local:         http://127.0.0.1:3001
+- Network:       http://127.0.0.1:3001
+- Environments: .env.local
+✓ Ready in 1500ms
+⚠ Warning: Next.js ignored package-lock.json in C:\Users\USER because it is outside the current Git repository (C:\Users\USER\Documents\exam-generator-client1).
+ To use this directory, set `turbopack.root` in your Next.js config.
+
+✓ Running next.config.ts took 170ms
+- Experiments (use with caution):
+  · cpus: 1
+  · proxyClientMaxBodySize: "70mb"
+  · serverActions
+  ⨯ useTypeScriptCli
+
+ GET /teacher/exams/new 200 in 3.9s (next.js: 836ms, proxy.ts: 1579ms, application-code: 1530ms)
+ POST /teacher/exams/new 200 in 858ms (next.js: 18ms, proxy.ts: 29ms, application-code: 811ms)
+  └─ ƒ listActiveCurriculumGradeIds() in 46ms app/actions/curriculum.ts
+ POST /teacher/exams/new 200 in 132ms (next.js: 14ms, proxy.ts: 30ms, application-code: 89ms)
+  └─ ƒ listActiveCurriculumGradeIds() in 60ms app/actions/curriculum.ts
+ POST /teacher/exams/new 200 in 103ms (next.js: 15ms, proxy.ts: 23ms, application-code: 65ms)
+  └─ ƒ listWizardGrades() in 36ms app/actions/catalog.ts
+ POST /teacher/exams/new 200 in 109ms (next.js: 16ms, proxy.ts: 43ms, application-code: 49ms)
+  └─ ƒ listWizardGrades() in 23ms app/actions/catalog.ts
+ GET /login 200 in 293ms (next.js: 107ms, proxy.ts: 10ms, application-code: 176ms)
+ GET /login 200 in 149ms (next.js: 18ms, proxy.ts: 11ms, application-code: 120ms)
+ POST /teacher/exams/new 200 in 317ms (next.js: 15ms, proxy.ts: 123ms, application-code: 178ms)
+  └─ ƒ listWizardSubjects("e3d2f031-e414-4ae0-b7ff-0f898a410bff") in 150ms app/actions/curriculum.ts
+ POST /teacher/exams/new 200 in 150ms (next.js: 15ms, proxy.ts: 34ms, application-code: 100ms)
+  └─ ƒ listReadyTextbooks("c11381f2-1066-4bbe-b88f-1a91204e94ee", "e3d2f031-e414-4ae0-b7ff-0f898a410bff") in 77ms app/actions/database-rpc.ts
+ POST /teacher/exams/new 200 in 105ms (next.js: 14ms, proxy.ts: 22ms, application-code: 69ms)
+  └─ ƒ listTextbookCoveredCurriculum("e3d2f031-e414-4ae0-b7ff-0f898a410bff", "c11381f2-1066-4bbe-b88f-1a91204e94ee", "") in 46ms app/actions/textbook-coverage.ts
+ POST /teacher/exams/new 200 in 104ms (next.js: 17ms, proxy.ts: 25ms, application-code: 62ms)
+  └─ ƒ listReadyTextbooks("c11381f2-1066-4bbe-b88f-1a91204e94ee", "e3d2f031-e414-4ae0-b7ff-0f898a410bff") in 40ms app/actions/database-rpc.ts
+ POST /teacher/exams/new 200 in 2.4s (next.js: 15ms, proxy.ts: 20ms, application-code: 2.4s)
+  └─ ƒ listTextbookCoveredCurriculum("e3d2f031-e414-4ae0-b7ff-0f898a410bff", "c11381f2-1066-4bbe-b88f-1a91204e94ee", "89627a7a-f328-47d1-9e88-de59882e5b9a") in 2359ms app/actions/textbook-coverage.ts
+ GET /teacher/exams/new 200 in 460ms (next.js: 13ms, proxy.ts: 121ms, application-code: 326ms)
+ POST /teacher/exams/new 200 in 108ms (next.js: 14ms, proxy.ts: 28ms, application-code: 66ms)
+  └─ ƒ listActiveCurriculumGradeIds() in 42ms app/actions/curriculum.ts
+ POST /teacher/exams/new 200 in 86ms (next.js: 12ms, proxy.ts: 21ms, application-code: 53ms)
+  └─ ƒ listActiveCurriculumGradeIds() in 35ms app/actions/curriculum.ts
+ POST /teacher/exams/new 200 in 86ms (next.js: 14ms, proxy.ts: 23ms, application-code: 50ms)
+  └─ ƒ listWizardGrades() in 30ms app/actions/catalog.ts
+ POST /teacher/exams/new 200 in 82ms (next.js: 12ms, proxy.ts: 22ms, application-code: 48ms)
+  └─ ƒ listWizardGrades() in 27ms app/actions/catalog.ts
+ POST /teacher/exams/new 200 in 119ms (next.js: 13ms, proxy.ts: 39ms, application-code: 67ms)
+  └─ ƒ listWizardSubjects("e3d2f031-e414-4ae0-b7ff-0f898a410bff") in 48ms app/actions/curriculum.ts
+ POST /teacher/exams/new 200 in 110ms (next.js: 13ms, proxy.ts: 26ms, application-code: 70ms)
+  └─ ƒ listReadyTextbooks("c11381f2-1066-4bbe-b88f-1a91204e94ee", "e3d2f031-e414-4ae0-b7ff-0f898a410bff") in 51ms app/actions/database-rpc.ts
+ POST /teacher/exams/new 200 in 87ms (next.js: 13ms, proxy.ts: 23ms, application-code: 50ms)
+  └─ ƒ listTextbookCoveredCurriculum("e3d2f031-e414-4ae0-b7ff-0f898a410bff", "c11381f2-1066-4bbe-b88f-1a91204e94ee", "") in 30ms app/actions/textbook-coverage.ts
+ POST /teacher/exams/new 200 in 111ms (next.js: 13ms, proxy.ts: 33ms, application-code: 64ms)
+  └─ ƒ listReadyTextbooks("c11381f2-1066-4bbe-b88f-1a91204e94ee", "e3d2f031-e414-4ae0-b7ff-0f898a410bff") in 43ms app/actions/database-rpc.ts
+ POST /teacher/exams/new 200 in 1815ms (next.js: 13ms, proxy.ts: 23ms, application-code: 1778ms)
+  └─ ƒ listTextbookCoveredCurriculum("e3d2f031-e414-4ae0-b7ff-0f898a410bff", "c11381f2-1066-4bbe-b88f-1a91204e94ee", "89627a7a-f328-47d1-9e88-de59882e5b9a") in 1752ms app/actions/textbook-coverage.ts
+ POST /teacher/exams/new 200 in 123ms (next.js: 14ms, proxy.ts: 36ms, application-code: 73ms)
+  └─ ƒ listTeacherNotes() in 50ms app/actions/teacher-notes.ts
+ POST /teacher/exams/new 200 in 81ms (next.js: 12ms, proxy.ts: 19ms, application-code: 49ms)
+  └─ ƒ listWizardGrades() in 29ms app/actions/catalog.ts
+ POST /teacher/exams/new 200 in 89ms (next.js: 17ms, proxy.ts: 25ms, application-code: 46ms)
+  └─ ƒ listCurriculumSubjects("e3d2f031-e414-4ae0-b7ff-0f898a410bff") in 23ms app/actions/curriculum.ts
+ POST /teacher/exams/new 200 in 110ms (next.js: 13ms, proxy.ts: 40ms, application-code: 56ms)
+  └─ ƒ listReadyTextbooks("c11381f2-1066-4bbe-b88f-1a91204e94ee", "e3d2f031-e414-4ae0-b7ff-0f898a410bff") in 37ms app/actions/database-rpc.ts
+ POST /teacher/exams/new 200 in 88ms (next.js: 14ms, proxy.ts: 27ms, application-code: 48ms)
+  └─ ƒ listActiveCurriculum("e3d2f031-e414-4ae0-b7ff-0f898a410bff", "c11381f2-1066-4bbe-b88f-1a91204e94ee") in 29ms app/actions/curriculum.ts
+ POST /teacher/exams/new 200 in 102ms (next.js: 14ms, proxy.ts: 28ms, application-code: 60ms)
+  └─ ƒ listTeacherNotes() in 39ms app/actions/teacher-notes.ts
+ POST /teacher/exams/new 200 in 72ms (next.js: 12ms, proxy.ts: 14ms, application-code: 46ms)
+  └─ ƒ listWizardGrades() in 28ms app/actions/catalog.ts
+ POST /teacher/exams/new 200 in 77ms (next.js: 13ms, proxy.ts: 17ms, application-code: 47ms)
+  └─ ƒ listCurriculumSubjects("e3d2f031-e414-4ae0-b7ff-0f898a410bff") in 26ms app/actions/curriculum.ts
+ POST /teacher/exams/new 200 in 101ms (next.js: 13ms, proxy.ts: 31ms, application-code: 58ms)
+  └─ ƒ listReadyTextbooks("c11381f2-1066-4bbe-b88f-1a91204e94ee", "e3d2f031-e414-4ae0-b7ff-0f898a410bff") in 40ms app/actions/database-rpc.ts
+ POST /teacher/exams/new 200 in 92ms (next.js: 12ms, proxy.ts: 31ms, application-code: 48ms)
+  └─ ƒ listActiveCurriculum("e3d2f031-e414-4ae0-b7ff-0f898a410bff", "c11381f2-1066-4bbe-b88f-1a91204e94ee") in 29ms app/actions/curriculum.ts
+[generate] {"event":"grounding_started","topicCount":7,"selectedBookTopicCount":8,"noteCount":0}
+[generate] {"event":"grounding_completed","chunkCount":16,"visualCandidateCount":0,"sourceCount":1}
+[generate] {"event":"ai_generation_started","provider":"anthropic","visualCandidateCount":0,"groundedChunkCount":16}
+[Exam Generation] {"event":"generation_started","provider":"anthropic","model":"claude-sonnet-5","totalQuestionSlots":3,"totalMarks":10,"totalQuestionBatches":2,"startedAt":"2026-10-07T18:12:38.435Z"}
+[Exam Generation] {"event":"multimodal_evidence_started","retrievedVisualCount":0}
+[Exam Generation] {"event":"multimodal_evidence_completed","imageCount":0,"totalImageBytes":0}
+[Exam Generation] {"event":"question_batch_started","batchIndex":1,"slotCount":2,"retryNumber":0,"startedAt":"2026-10-07T18:12:38.448Z"}
+[Exam Generation] {"event":"provider_request_started","provider":"anthropic","model":"claude-sonnet-5","active":{"stage":"questions","batchIndex":1,"retryNumber":0},"messageCount":2,"imageBlockCount":0,"textCharacterCount":29817}
+[Exam Generation] {"event":"provider_response_received","provider":"anthropic","model":"claude-sonnet-5","active":{"stage":"questions","batchIndex":1,"retryNumber":0},"stopReason":"end_turn"}
+[Exam Generation] {"event":"provider_usage","provider":"anthropic","model":"claude-sonnet-5","stage":"questions","batchIndex":1,"attempt":0,"inputTokens":15653,"outputTokens":1484,"cacheReadTokens":0,"cacheWriteTokens":0,"completionStatus":"end_turn","maxTokens":8192}
+[Exam Generation] {"event":"question_batch_completed","batchIndex":1,"slotCount":2,"retryNumber":0,"outcome":"success","retainedBatchCount":1,"startedAt":"2026-10-07T18:12:38.448Z","completedAt":"2026-10-07T18:13:00.586Z","elapsedMs":22138}
+[Exam Generation] {"event":"question_batch_started","batchIndex":2,"slotCount":1,"retryNumber":0,"startedAt":"2026-10-07T18:13:00.588Z"}
+[Exam Generation] {"event":"provider_request_started","provider":"anthropic","model":"claude-sonnet-5","active":{"stage":"questions","batchIndex":2,"retryNumber":0},"messageCount":2,"imageBlockCount":0,"textCharacterCount":28966}
+[Exam Generation] {"event":"provider_response_received","provider":"anthropic","model":"claude-sonnet-5","active":{"stage":"questions","batchIndex":2,"retryNumber":0},"stopReason":"end_turn"}
+[Exam Generation] {"event":"provider_usage","provider":"anthropic","model":"claude-sonnet-5","stage":"questions","batchIndex":2,"attempt":0,"inputTokens":15239,"outputTokens":362,"cacheReadTokens":0,"cacheWriteTokens":0,"completionStatus":"end_turn","maxTokens":8192}
+[Exam Generation] {"event":"question_batch_completed","batchIndex":2,"slotCount":1,"retryNumber":0,"outcome":"success","retainedBatchCount":2,"startedAt":"2026-10-07T18:13:00.588Z","completedAt":"2026-10-07T18:13:05.797Z","elapsedMs":5209}
+[Exam Generation] {"event":"marking_entry_started","entryIndex":1,"slotId":"slot-01-01","retryNumber":0,"startedAt":"2026-10-07T18:13:05.802Z"}
+[Exam Generation] {"event":"provider_request_started","provider":"anthropic","model":"claude-sonnet-5","active":{"stage":"marking","entryIndex":1,"slotId":"slot-01-01","retryNumber":0},"messageCount":2,"imageBlockCount":0,"textCharacterCount":22965}
+[Exam Generation] {"event":"provider_response_received","provider":"anthropic","model":"claude-sonnet-5","active":{"stage":"marking","entryIndex":1,"slotId":"slot-01-01","retryNumber":0},"stopReason":"end_turn"}
+[Exam Generation] {"event":"provider_usage","provider":"anthropic","model":"claude-sonnet-5","stage":"marking","entryIndex":1,"slotId":"slot-01-01","attempt":0,"inputTokens":11005,"outputTokens":474,"cacheReadTokens":0,"cacheWriteTokens":0,"completionStatus":"end_turn","maxTokens":4096}
+[Exam Generation] {"event":"marking_entry_completed","entryIndex":1,"slotId":"slot-01-01","retryNumber":0,"outcome":"success","startedAt":"2026-10-07T18:13:05.802Z","completedAt":"2026-10-07T18:13:11.378Z","elapsedMs":5576}
+[Exam Generation] {"event":"marking_entry_started","entryIndex":2,"slotId":"slot-01-02","retryNumber":0,"startedAt":"2026-10-07T18:13:11.380Z"}
+[Exam Generation] {"event":"provider_request_started","provider":"anthropic","model":"claude-sonnet-5","active":{"stage":"marking","entryIndex":2,"slotId":"slot-01-02","retryNumber":0},"messageCount":2,"imageBlockCount":0,"textCharacterCount":23492}
+[Exam Generation] {"event":"provider_response_received","provider":"anthropic","model":"claude-sonnet-5","active":{"stage":"marking","entryIndex":2,"slotId":"slot-01-02","retryNumber":0},"stopReason":"end_turn"}
+[Exam Generation] {"event":"provider_usage","provider":"anthropic","model":"claude-sonnet-5","stage":"marking","entryIndex":2,"slotId":"slot-01-02","attempt":0,"inputTokens":11200,"outputTokens":354,"cacheReadTokens":0,"cacheWriteTokens":0,"completionStatus":"end_turn","maxTokens":4096}
+[Exam Marking Warning] {"slotId":"slot-01-02","entryIndex":2,"warningCount":1,"reasons":["marking_semantic_validation"]}
+[Exam Generation] {"event":"marking_entry_completed","entryIndex":2,"slotId":"slot-01-02","retryNumber":0,"outcome":"success","startedAt":"2026-10-07T18:13:11.380Z","completedAt":"2026-10-07T18:13:15.914Z","elapsedMs":4534}
+[Exam Generation] {"event":"marking_entry_started","entryIndex":3,"slotId":"slot-01-03","retryNumber":0,"startedAt":"2026-10-07T18:13:15.916Z"}
+[Exam Generation] {"event":"provider_request_started","provider":"anthropic","model":"claude-sonnet-5","active":{"stage":"marking","entryIndex":3,"slotId":"slot-01-03","retryNumber":0},"messageCount":2,"imageBlockCount":0,"textCharacterCount":22961}
+[Exam Generation] {"event":"provider_response_received","provider":"anthropic","model":"claude-sonnet-5","active":{"stage":"marking","entryIndex":3,"slotId":"slot-01-03","retryNumber":0},"stopReason":"end_turn"}
+[Exam Generation] {"event":"provider_usage","provider":"anthropic","model":"claude-sonnet-5","stage":"marking","entryIndex":3,"slotId":"slot-01-03","attempt":0,"inputTokens":11005,"outputTokens":337,"cacheReadTokens":0,"cacheWriteTokens":0,"completionStatus":"end_turn","maxTokens":4096}
+[Exam Generation] {"event":"marking_entry_completed","entryIndex":3,"slotId":"slot-01-03","retryNumber":0,"outcome":"success","startedAt":"2026-10-07T18:13:15.916Z","completedAt":"2026-10-07T18:13:20.134Z","elapsedMs":4218}
+[Exam Final Validation Warning] {"warningCount":1,"warnings":["marking entry slot-01-02 has generic marking notes instead of concrete awardable guidance"]}
+[Exam Generation] {"event":"generation_completed","outcome":"success","totalElapsedMs":41704,"remainingDeadlineMs":228296,"active":{"stage":"validation"},"anthropicUsage":{"inputTokens":64102,"outputTokens":3011,"cacheReadTokens":0,"cacheWriteTokens":0}}
+ GET /teacher/exams/3b83edc8-5ce6-4828-97e5-4d7f1471c7ea 200 in 6.1s (next.js: 5.4s, proxy.ts: 35ms, application-code: 617ms)
+ POST /teacher/exams/new 200 in 59s (next.js: 20ms, proxy.ts: 34ms, application-code: 59s)
+  └─ ƒ generateExam({"bookTopicIds":["book-sub:whole-numbers:properties-of-whole-numbers:9-12","book-sub:whole-numbers:calculations-with-whole-numbers:13-23","book-sub:whole-numbers:multiples-factors-and-prime-factors:24-29","... 4 items not stringified"],"componentId":"","difficulty":"easy","...":"21 items not stringified"}, "977d13ad-b1d9-4152-aaa8-369a25477d2f") in 52593ms app/actions/exams.ts
+ GET /teacher/exams/3b83edc8-5ce6-4828-97e5-4d7f1471c7ea/edit 200 in 4.1s (next.js: 3.9s, proxy.ts: 28ms, application-code: 150ms)
+ GET /teacher/exams/3b83edc8-5ce6-4828-97e5-4d7f1471c7ea 200 in 361ms (next.js: 68ms, proxy.ts: 23ms, application-code: 270ms)
+ GET /teacher/exams/3b83edc8-5ce6-4828-97e5-4d7f1471c7ea/marking-scheme 200 in 3.2s (next.js: 2.8s, proxy.ts: 28ms, application-code: 355ms)
+ GET /teacher/exams/3b83edc8-5ce6-4828-97e5-4d7f1471c7ea 200 in 430ms (next.js: 66ms, proxy.ts: 30ms, application-code: 334ms)
+ GET /teacher/exams/534133b3-7d64-4d35-968d-e99dd236e843/edit 200 in 1942ms (next.js: 260ms, proxy.ts: 243ms, application-code: 1439ms)

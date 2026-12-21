@@ -35,7 +35,6 @@ export const COMPACT_QUESTION_VISUAL_SCHEMA = {
     semanticEnvelope("coordinate_grid", { xLabel: text, yLabel: text }),
     semanticEnvelope("table", { columns: array(text), rows: array(array(text)) }),
     semanticEnvelope("number_line", { points: array(object({ value: number, label: text })) }),
-    semanticEnvelope("geometry", { shape: { type: "string", enum: ["triangle", "rectangle", "square", "circle", "l_shape"] }, measurements: array(semanticMeasurement) }),
-    semanticEnvelope("simple_diagram", { component: { type: "string", enum: ["beaker", "thermometer", "magnet", "plant", "circuit"] }, labels: array(text) }),
+    semanticEnvelope("geometry", { shape: { type: "string", enum: ["triangle", "rectangle", "square", "circle"] }, measurements: array(semanticMeasurement) }),
   ],
 };

@@ -70,9 +70,9 @@ export function visualStimulus(visual: QuestionVisual): RichStimulus {
       primitives.push({ type: "line", x1: x(value), y1: 50, x2: x(value), y2: 60 }, { type: "label", x: x(value) - 5, y: 80, text: String(Number(value.toPrecision(8))) });
     }
     for (const point of spec.points) primitives.push({ type: "circle", cx: x(point.value), cy: 55, r: 3 }, { type: "label", x: x(point.value) - 5, y: 32, text: point.label });
-    return { id: "question-visual", type: "diagram", width: 540, height: 100, primitives };
+    return { id: "question-visual", type: "diagram", title: visual.altText ?? undefined, width: 540, height: 100, primitives };
   }
-  return { ...spec, id: "question-visual", type: visual.type === "illustration" ? "diagram" : visual.type } as RichStimulus;
+  return { ...spec, id: "question-visual", title: visual.altText ?? undefined, type: visual.type === "illustration" ? "diagram" : visual.type } as RichStimulus;
 }
 
 export const VISUAL_GUIDANCE = `Use a visual only when it is needed for assessment. The response schema permits only graph data, coordinate grids, tables, number lines, and finite geometry shapes. Supply semantic values and labels only. Never author drawing primitives, coordinates, canvas dimensions, SVG, HTML, markup, URLs, gradients, colours, or arbitrary JSON. If the visual cannot be expressed by the schema, return null and write a self-contained text question. The server creates the printable black-and-white renderer data.`;

@@ -40,7 +40,7 @@ export interface TrustedRpcDatabase {
   claimAiGeneration(input: { teacherId: string; requestKey: string }): Promise<AiClaimRow[]>;
   resetDevelopmentGenerationQuota(input: { teacherId: string }): Promise<boolean>;
   claimAiRegeneration(input: { teacherId: string; examId: string; slotId: string; requestKey: string; expectedRevision: number }): Promise<AiClaimRow[]>;
-  persistGeneratedExam(input: { teacherId: string; reservationId: string; requestKey: string; subjectId: string; gradeId: string; examType: string; marks: number; duration: number; difficulty: string; term: string; year: number; examContent: unknown; markingContent: unknown }): Promise<string>;
+  persistGeneratedExam(input: { teacherId: string; reservationId: string; requestKey: string; subjectId: string; gradeId: string; examType: string; marks: number; duration: number; difficulty: string; term: string; year: number; examContent: unknown; markingContent: unknown | null }): Promise<string>;
   persistRegeneratedExam(input: { teacherId: string; reservationId: string; requestKey: string; examId: string; slotId: string; expectedRevision: number; examContent: unknown; markingContent: unknown }): Promise<number>;
   failAiOperation(input: { teacherId: string; reservationId: string }): Promise<boolean>;
   beginPaymentAttempt(input: { examId: string; teacherId: string; phone: string; provider: string; idempotencyKey: string }): Promise<Record<string, unknown>>;

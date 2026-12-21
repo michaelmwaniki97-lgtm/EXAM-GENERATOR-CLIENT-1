@@ -68,7 +68,7 @@ test("runtime source has no direct Supabase application/data/auth/storage bypass
     "scripts/import-verified-curriculum.mjs",
     "scripts/selfhosted/export-textbooks.mjs",
   ]);
-  assert.equal(audit.fallbackAdapterFiles.length, 18);
+  assert.equal(audit.fallbackAdapterFiles.length, 20);
 });
 
 test("admin actions no longer initialize Supabase on the PostgreSQL path and payment repository is transport-neutral", async () => {

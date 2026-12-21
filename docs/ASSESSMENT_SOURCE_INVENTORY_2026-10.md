@@ -1,0 +1,60 @@
+# Assessment source inventory — 11 October 2026
+
+This inventory separates **rules read in primary sources** from rules implemented by Client1. A timetable establishes a component and its duration; it does not by itself establish its question structure. “Unknown” means the cited material does not establish the claim or the linked underlying task was unavailable in this audit. Client1 produces school practice papers, not KNEC examination papers.
+
+## Primary sources inspected
+
+| ID | Authority, publication, effective period | URL | Evidence usable here | Boundary |
+| --- | --- | --- | --- | --- |
+| S1 | KNEC, *User Guide on Management and Administration of KPSEA and KJSEA*, 2025 edition, §§11.4–11.5 | <https://www.knec.ac.ke/wp-content/uploads/2026/02/KPSEA-KJSEA-USER-GUIDE-1.pdf> | KPSEA covers Grades **4, 5, 6**, MCQ, personalized OMR for age-based learners. KJSEA covers Grades **7, 8, 9**, MCQ plus structured questions, personalized OMR and answer sheets. | Does not state a universal subject item count, four-option rule, marks, or every paper's layout. |
+| S2 | KNEC, *KJSEA Regulations*, posted February 2026, Table 1 pp.5–7 | <https://www.knec.ac.ke/wp-content/uploads/2026/02/KJSEA-REGULATIONS.pdf> | Subject codes, paper identities, marks, duration, sections and question types listed below. | Does not establish MCQ option count or a complete official marking scheme. Some project rubrics live on the authenticated CBA portal. |
+| S3 | KNEC, *2026 KJSEA Timetable and Instructions* | <https://www.knec.ac.ke/wp-content/uploads/2026/02/2026-KJSEA-TIMETABLE.pdf> | 2026 scheduled written components, duration and some access variants. | Timetable alone is insufficient for sections and scoring. |
+| S4 | KNEC, *2026 KPSEA Timetable, Instructions and Guidelines* | <https://www.knec.ac.ke/wp-content/uploads/2026/02/2026-KPSEA-TIMETABLE.pdf> | Mathematics 80 min; English and Kiswahili 60 min; Integrated Science and Creative Arts & Social Studies 100 min. Lists large print, Braille and hearing impaired variants where applicable. | No subject code, item count or marks confirmed from the timetable. |
+| S5 | KNEC, *KPSEA Regulations*, posted 13 August 2026 | <https://www.knec.ac.ke/kpsea-regulations/> | Primary landing page exists. | Underlying regulation was not reliably retrievable in this audit; do not infer detailed paper rules. |
+| S6 | KNEC, *KCSE Regulations 2024*, §24 examination paper formats; KNEC site hosts PDF under a 2026 path | <https://www.knec.ac.ke/wp-content/uploads/2026/01/KCSE_Regulations_2024.pdf> | Official structures and subject-specific syllabus scope for the five requested subjects, detailed below. | The document heading in search extraction says “2006 KCSE examination paper formats” inside the 2024 regulations. Verify version control with KNEC before activating formats for a later series; compare with current timetable. Do not confuse KCSE Qualifying Test (§2.20) with KCSE. |
+| S7 | KNEC, *2026 KCSE Examination Timetable, Instructions and Guidelines*, ref. KNEC/TD/SE/KCSE/TT/26/005 | <https://www.knec.ac.ke/wp-content/uploads/2026/02/2026-KCSE-Timetable.pdf> | 2026 component identity, mode and duration; large print/Braille variants. | Does not provide full marks/sections/choice by itself. |
+| S8 | KNEC, *2026 Grade 10 and Vocational SBA Projects and Practicals*, ref. KNEC/GEN/TD/SE/G10 SBA/INS/2026/01 | <https://www.knec.ac.ke/wp-content/uploads/2026/06/Schedule-Instructions-for-2026-Grade-10-Vocational-SBAs.pdf> | Grade 10 projects/practicals in term 2; written tests in term 3; project/practical tools and scoring via authenticated CBA portal. | Public schedule is not a subject-specific task or rubric. |
+| S9 | KNEC, *Guidelines and Schedule for Grade 10 Written tests 2026*, posted 26 August 2026 | <https://www.knec.ac.ke/guidelines-and-schedule-for-grade-10-written-tests-2026/> | Confirms a public notice for 2026 Grade 10 written testing. | Linked tool/question specification was not verified here. |
+| S10 | KNEC, *Grades 3, 7, 8 and SNE Projects and Performance Tasks*, 23 April 2026 | <https://www.knec.ac.ke/wp-content/uploads/2026/04/Guidelines-and-schedule-for-Grades-378-and-SNE-Projects.pdf> | Grade 3 integrated learning; Grades 7–8 Agriculture, Creative Arts and Sports, Integrated Science projects/performance; teachers score to CBA portal. | Individual task content, marks, rubric and cumulative scope unknown. |
+| S11 | KNEC, 2026 registration circulars for [KJSEA/KPLEA](https://www.knec.ac.ke/wp-content/uploads/2026/02/REGISTRATION-OF-CANDIDATES-FOR-THE-2026-KJSEA-AND-KPLEA.pdf) and [KPSEA/KILEA](https://www.knec.ac.ke/wp-content/uploads/2026/02/REGISTRATION-OF-CANDIDATES-FOR-THE-2026-KPSEA-AND-KILEA.pdf) | Links at left | Distinct stage-based KILEA/KPLEA registration; KJSEA 2026 registration calls for Grade 7 and 8 SBA scores. | No task-level stage-based generation rules. |
+| S12 | KICD, [regular curriculum designs](https://kicd.ac.ke/cbc-materials/curriculum-designs/regular-curriculum-designs/), [Grade 11](https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-eleven/), [Grade 12](https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-twelve/), and [SNE designs](https://kicd.ac.ke/cbc-materials/curriculum-designs/sne-curriculum-designs/) | Links at left | Official design indexes exist for PP, Grades 1–12 and special-needs pathways. | An index entry does not prove Client1 imported strands, outcomes or assessment specifications. |
+| S13 | KNEC, [2026 Grade 4, 5 and SNE SBA schedule](https://www.knec.ac.ke/sba-assessment-schedule-2026-grade-4-5-and-sne-sba-practicals-and-projects/) and [September 2026 Grades 3, 4, 5, 7, 8 SBA notice](https://www.knec.ac.ke/guidelines-and-schedule-of-sep-2026-grade-3-4-578-sba/) | Links at left | Confirms assessment activity at those grades and the existence of practical/project schedules. | Public landing notices do not establish exact subject tasks, marks or rubrics. |
+
+## Verified KJSEA format facts (S2)
+
+| Component | KNEC format | Duration | Client1 comparison |
+| --- | --- | --- | --- |
+| 901/1 English Language | 50 marks, **multiple choice**: listening/speaking 5; cloze 10; reading comprehension four passages 20; grammar 15 | 100 min | Profile has marks/sections; its families currently map to `language_task`/`comprehension`, so MCQ behavior is wrong. |
+| 901/2 English Composition and Literary Analysis | 50 marks, structured/essay: composition 15; oral literature 10; novella/short story 10; play 10; poetry 5 | 105 min | Section profile present. |
+| 902/1 Kiswahili Lugha | 50 marks, **multiple choice**: comprehension four passages 20; listening/speaking 5; grammar 25 | 100 min | Profile has marks/sections; families map to non-MCQ types. |
+| 902/2 Kiswahili Insha and Literature | 50 marks, structured/essay: Insha 15; oral literature 10; novella 10; play 10; poetry 5 | 105 min | Section profile present. |
+| 903 Mathematics | One paper, 100 marks; Section A **20 MCQ / 20 marks**, Section B structured and essay / 80 marks | 120 min | Fixed 20 objective slots and 80-mark Section B present. |
+| 905/1 Integrated Science | 70 marks: 30 MCQ / 30 marks, structured/essay / 40 marks | 100 min | Fixed 30 objective slots present. |
+| 905/2 Integrated Science | Written practical-skills paper, 30 marks, **three questions**: chemistry, biology, physics | 60 min | Three task slots present; no claim of a physical apparatus paper. |
+| 906/1; 906/2 Agriculture | 70-mark written (30 MCQ + 40 structured/essay); 30-mark practical | 100 min for 906/1; practical duration not confirmed in this extract | No official Client1 profile. |
+| 907 Social Studies; 908 CRE | Each one 100-mark paper: 20 MCQ + 80 structured/essay (907) or structured (908) | 90 min | Profiles present. |
+| 909 IRE; 910 HRE | Each one 100-mark paper: 20 MCQ + 80 structured | 90 min | No official Client1 profile. |
+| 911/1; 911/2 Creative Arts & Sports | Three-month integrated project 100; written 40 MCQ + 60 structured, 100 marks | 100 min for 911/2 | No official Client1 profile or project contract. |
+| 912/1; 912/2 Pre-technical Studies | Written 30 MCQ + 50 structured/essay, 80 marks; one-month Grade 9 term-2 project, 40 marks | 100 min for 912/1 | No official Client1 profile or project contract. |
+
+The listed KJSEA regulation also includes 904 Kenyan Sign Language. Its 904/1 receptive and 904/2 expressive components require a separate accessible response contract and are not in Client1's official registry. S2 does **not** specify four options per MCQ; Client1's exact-four-options rule is an application choice until paper-level evidence is obtained.
+
+## KCSE subject rules found in S6, cross-checked against S7
+
+| Subject and component | S6 format and content scope | Client1 current state |
+| --- | --- | --- |
+| English 101/1, /2, /3 | /1: 60 marks, three compulsory tasks (functional writing 20, cloze 10, oral skills 30), 120 min. /2: 80 marks, four compulsory tasks (unseen 20, set-text excerpt 25, poetry/oral 20, grammar 15), 150 min. /3: 60 marks, three compulsory 20-mark essays (imaginative, compulsory text, optional text), 150 min. | Identity/duration registered; marks/structure not enforced. Prescribed-work applicability still requires versioned evidence. |
+| Kiswahili 102/1, /2, /3 | /1: 40 attainable marks: first functional-writing topic compulsory, choose one of remaining three; 105 min. /2: 80 marks, four compulsory parts (15/15/40/10), 150 min. /3: 80 attainable marks, at least seven printed questions; answer one compulsory plus three others, 20 marks each; 150 min. | Identity/duration registered; printed versus attainable marks and choices not enforced. |
+| Mathematics Alt. A 121/1, /2 | Both 100 marks, 150 min: Section I 16 compulsory short answers / 50; Section II eight printed open questions, answer any five / 50. /1 mainly Forms **1–2**. /2 mainly Forms **3–4**, assuming Forms 1–2 knowledge. | Identity/duration registered; no paper-specific scope or candidate choice. “KCSE covers Forms 1–4” is too coarse for each paper. |
+| Biology 231/1, /2, /3 | /1: 80 marks, compulsory short answer from **entire syllabus**, 120 min. /2: 80 marks: 40 compulsory structured plus 40 with one compulsory data question and one essay chosen from two, 120 min. /3: 40-mark practical, possible from any syllabus topic, 105 min. | Identity/duration registered; full structure and practical contract absent. |
+| Chemistry 233/1, /2, /3 | /1: 80 marks, compulsory short answer from any syllabus topic, 120 min. /2: 80 marks, compulsory structured from any topic, 120 min. /3: 40-mark practical possibly from any topic, 135 min. | Identity/duration registered; full structure and practical contract absent. |
+
+For 121/1, 121/2, Biology and Chemistry, S6 gives evidence of multi-form knowledge or whole-syllabus scope. It does **not** justify flattening every KCSE paper to an equal Forms 1–4 distribution. Before making S6 an active 2026 runtime profile, reconcile its version and terminology against KNEC's current regulations and a 2026 paper specification. S7 independently corroborates the component identities and durations cited here.
+
+## Unknowns requiring source acquisition
+
+- KPSEA subject codes, item counts, marks, MCQ option count, exact answer-sheet print specification and marking keys; inspect S5's underlying file and subject paper formats.
+- KJSEA 904, 906, 909–912 task-level rubrics, project resource and submission contracts, MCQ option count, and any subject-specific accessibility variants.
+- Exact Grade 10 written-test structures and scoring guides from S9; Grades 11–12 summative components and any cumulative scope rule. S8 establishes a **Grade 10 SBA schedule**, not a Grade 12 exit-paper rule.
+- National task details for PP, Grades 1–8 SBA and stage-based KILEA/KPLEA, including response method and adaptations. KICD curriculum designs are curriculum evidence, not KNEC paper formats.
+- Official KCSE set-text lists and applicability by year/component; no title is activated merely because a literature paper exists.

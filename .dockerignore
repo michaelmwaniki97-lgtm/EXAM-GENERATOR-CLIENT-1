@@ -1,7 +1,16 @@
 .git
 .gitignore
 .next
+.next-acceptance
+.next-*
 node_modules
+.local
+output
+artifacts
+tmp
+backups
+*.dump
+.client1-*
 .env
 .env.*
 !.env.example

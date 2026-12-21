@@ -68,10 +68,10 @@ test("import plan locks the verified milestone totals without fabricated outcome
       .map((row) => row.id),
   );
 
-  assert.equal(plan.contexts.length, 141);
+  assert.equal(plan.contexts.length, 151);
   assert.equal(
     plan.contexts.filter((row) => row.education_system === "CBC").length,
-    117,
+    127,
   );
   assert.equal(
     plan.contexts.filter((row) => row.education_system === "8-4-4").length,

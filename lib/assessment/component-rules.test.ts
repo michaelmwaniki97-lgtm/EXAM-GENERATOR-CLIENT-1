@@ -3,6 +3,8 @@ import test from "node:test";
 import { deriveAvailableSubjects } from "../curriculum/exam-selection.ts";
 import {
   resolveAssessmentRules,
+  resolveApplicableAssessmentComponents,
+  componentDisplayName,
   resolveOfficialComponentRule,
   type AssessmentContext,
   type OfficialComponentRule,
@@ -210,4 +212,93 @@ test("canonical validation rejects wrong-subject and invented components", () =>
     }) ?? "",
     /not available/
   );
+});
+
+test("the wizard applicability projection is derived from the canonical server rule", () => {
+  const gradeNineMathematics: AssessmentContext = {
+    educationSystem: "CBC",
+    level: "Junior School",
+    gradeName: "Grade 9",
+    subjectName: "Mathematics",
+  };
+  assert.deepEqual(
+    resolveApplicableAssessmentComponents(
+      gradeNineMathematics,
+      "kjsea_practice",
+      "kjsea_style"
+    ).map((entry) => [entry.component.paperCode, entry.activationStatus]),
+    [["903", "ACTIVE"]]
+  );
+  assert.deepEqual(
+    resolveApplicableAssessmentComponents(
+      gradeNineMathematics,
+      "cat",
+      "standard"
+    ),
+    []
+  );
+
+  assert.deepEqual(
+    resolveApplicableAssessmentComponents(
+      formContext("Form 4", "Chemistry"),
+      "mock",
+      "kcse_style"
+    ).map((entry) => [entry.component.paperCode, entry.component.componentType, entry.activationStatus]),
+    [["233/1", "WRITTEN", "RESEARCH"], ["233/2", "WRITTEN", "RESEARCH"], ["233/3", "PRACTICAL", "RESEARCH"]]
+  );
+  assert.deepEqual(
+    resolveApplicableAssessmentComponents(
+      { educationSystem: "CBC", level: "Senior School", gradeName: "Grade 10", subjectName: "Biology" },
+      "end_term",
+      "standard"
+    ),
+    []
+  );
+});
+
+test("KJSEA language MCQ Paper 1 is withheld from active official-format selection", () => {
+  for (const [subjectName, paperCode] of [["English", "901/1"], ["Kiswahili", "902/1"]] as const) {
+    const components = resolveApplicableAssessmentComponents({ educationSystem: "CBC", level: "Junior School", gradeName: "Grade 9", subjectName }, "kjsea_practice", "kjsea_style");
+    assert.equal(components.find(entry => entry.component.paperCode === paperCode)?.activationStatus, "RESEARCH");
+    assert.equal(components.find(entry => entry.component.paperCode === paperCode.replace("/1", "/2"))?.activationStatus, "ACTIVE");
+  }
+});
+
+test("Grade 9 subjects without a verified KJSEA component do not see KJSEA practice", () => {
+  for (const subjectName of ["Arabic", "French", "German", "Mandarin", "Indigenous Language"]) {
+    const context: AssessmentContext = { educationSystem: "CBC", level: "Junior School", gradeName: "Grade 9", subjectName };
+    assert.equal(resolveAssessmentRules(context).allowedAssessmentTypes.some(type => type.id === "kjsea_practice"), false, subjectName);
+    assert.deepEqual(resolveApplicableAssessmentComponents(context, "kjsea_practice", "kjsea_style"), [], subjectName);
+  }
+});
+
+test("KJSEA components retain subject-specific registered identities without inherited paper numbers", () => {
+  const context = (subjectName: string): AssessmentContext => ({
+    educationSystem: "CBC", level: "Junior School", gradeName: "Grade 9", subjectName,
+  });
+  const components = (subjectName: string) => resolveApplicableAssessmentComponents(
+    context(subjectName), "kjsea_practice", "kjsea_style"
+  ).map((entry) => entry.component.paperCode);
+
+  assert.deepEqual(components("Mathematics"), ["903"]);
+  assert.deepEqual(components("English"), ["901/1", "901/2"]);
+  assert.deepEqual(components("Kiswahili"), ["902/1", "902/2"]);
+  assert.deepEqual(components("Integrated Science"), ["905/1", "905/2"]);
+  assert.deepEqual(
+    resolveApplicableAssessmentComponents(
+      { educationSystem: "CBC", level: "Senior School", gradeName: "Grade 10", subjectName: "Chemistry" },
+      "end_term", "standard"
+    ),
+    []
+  );
+});
+
+test("a practical component is one combined paper-and-delivery selection", () => {
+  const practical = formFourMock("Biology").components.find(
+    (component) => component.paperCode === "231/3"
+  );
+  assert.ok(practical);
+  assert.equal(practical.paperNumber, 3);
+  assert.equal(practical.deliveryMode, "PRACTICAL");
+  assert.equal(componentDisplayName(practical), "Biology — Paper 3 (Practical)");
 });

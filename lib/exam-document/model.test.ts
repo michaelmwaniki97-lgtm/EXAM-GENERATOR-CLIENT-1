@@ -2,9 +2,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildExamDocument, parseExamDocumentKind, safePdfFilename } from "./model.ts";
+import { buildExamDocument, INCOMPLETE_STORED_MARKING_MESSAGE, parseExamDocumentKind, safePdfFilename } from "./model.ts";
 import { mayAccessExam } from "./access.ts";
 import { modernInput } from "./fixtures.ts";
+
+test("optional saved paper title reaches candidate and marking documents while legacy papers keep their title", () => {
+  const input = modernInput();
+  const legacy = buildExamDocument(input, "student").title;
+  const titled = { ...input, content: { ...input.content, meta: { ...input.content.meta, paperTitle: "DEMO — Grade 10 Core Mathematics — Dahl" } } };
+  assert.equal(buildExamDocument(titled, "student").title, "DEMO — Grade 10 Core Mathematics — Dahl");
+  assert.equal(buildExamDocument(titled, "marking").title, "DEMO — Grade 10 Core Mathematics — Dahl");
+  assert.equal(buildExamDocument(input, "student").title, legacy);
+});
 
 test("basic school quiz and CAT use compact candidate fields",()=>{for(const examType of ["Quiz","CAT"]){const input=modernInput({examType,marks:10,duration:20,content:{instructions:"Answer all questions.",sections:[{id:"questions",title:"Questions",questions:[{number:1,text:"Add 2 and 3.",marks:10}]}],meta:{subjectName:"Mathematics",gradeName:"Grade 3",level:"Lower Primary",blueprint:{durationMinutes:20,totalMarks:10,assessmentType:{id:examType.toLowerCase(),label:examType},examStructure:{structureOrigin:"STANDARD_SCHOOL"},assessmentProfile:{ruleStatus:"SCHOOL_HEURISTIC",paper:{}},sections:[{id:"questions",targetMarks:10,markAuthority:"GENERATION_FLEXIBLE",instructions:[]}],questionSlots:[]}}}});assert.equal(buildExamDocument(input,"student").compactCandidateFields,true)}});
 test("KJSEA header uses canonical marks and duration",()=>{const d=buildExamDocument(modernInput(),"student");assert.equal(d.totalMarks,30);assert.equal(d.durationMinutes,60);assert.equal(d.paperCode,"905/2")});
@@ -15,7 +24,11 @@ test("905/1 table and graph remain printable typed stimuli",()=>{const types=bui
 test("905/2 flexible section allocations are not displayed",()=>assert.ok(buildExamDocument(modernInput(),"student").sections.every(s=>s.markAuthority==="GENERATION_FLEXIBLE"&&!s.displaySectionMarks)));
 test("KJSEA practice has an unambiguous non-endorsement notice",()=>assert.match(buildExamDocument(modernInput(),"student").authorityNotice!,/not issued or endorsed by KNEC/));
 test("KCSE verification limitation is explicit",()=>{const input=modernInput();const meta=(input.content as any).meta;meta.blueprint.examStructure.structureOrigin="KCSE_STYLE_MOCK";meta.blueprint.assessmentProfile.ruleStatus="UNKNOWN";const d=buildExamDocument(input,"student");assert.match(d.authorityNotice!,/identity and duration may be verified/);assert.match(d.authorityNotice!,/not issued or endorsed/)});
+test("customized component papers are explicitly labelled",()=>{const input=modernInput();(input.content as any).meta.assessmentGenerationMode="teacher_customized";const d=buildExamDocument(input,"student");assert.match(d.authorityNotice!,/Teacher-Customized Assessment/);assert.match(d.authorityNotice!,/not an official/)});
 test("question and section order are preserved",()=>{const d=buildExamDocument(modernInput(),"student");assert.deepEqual(d.sections.map(s=>s.id),["section-a","section-b"]);assert.deepEqual(d.sections.flatMap(s=>s.questions.map(q=>q.number)),[1,2])});
+test("PDF projection rejects a misnumbered or wrong-section question",()=>{for(const change of [(input:any)=>{input.content.sections[1].questions[0].number=1},(input:any)=>{input.content.sections[1].questions[0].sectionId="section-a"}]){const input=modernInput();change(input);assert.throws(()=>buildExamDocument(input,"student"),/unsupported or invalid stored content/)}});
+test("PDF projection rejects reordered canonical slots",()=>{const input=modernInput();const blueprint=(input.content as any).meta.blueprint;blueprint.questionSlots=[{id:"slot-1",targetMarks:10},{id:"slot-2",targetMarks:20}];assert.doesNotThrow(()=>buildExamDocument(input,"student"));blueprint.questionSlots.reverse();assert.throws(()=>buildExamDocument(input,"student"),/unsupported or invalid stored content/)});
+test("marking PDF rejects duplicated, reordered or misnumbered entries",()=>{for(const change of [(input:any)=>{input.markingContent.entries[1].slotId="slot-1"},(input:any)=>{input.markingContent.entries.reverse()},(input:any)=>{input.markingContent.entries[1].number=1}]){const input=modernInput();change(input);assert.throws(()=>buildExamDocument(input,"marking"),/unsupported or invalid stored content/)}});
 test("marks are copied exactly from canonical questions",()=>assert.deepEqual(buildExamDocument(modernInput(),"student").sections.map(s=>s.marks),[10,20]));
 test("options undefined passes the stored document boundary",()=>assert.doesNotThrow(()=>buildExamDocument(modernInput(),"student")));
 test("normal bounded options pass the stored document boundary",()=>{const input=modernInput();(input.content as any).sections[0].questions[0].options=["Alpha","Beta","Gamma","Delta"];assert.doesNotThrow(()=>buildExamDocument(input,"student"))});
@@ -42,6 +55,13 @@ test("marking document requires valid stored marking content",()=>{const input=m
 test("marking scheme is distinct from student document",()=>{assert.equal(buildExamDocument(modernInput(),"marking").kind,"marking");assert.equal(buildExamDocument(modernInput(),"student").kind,"student")});
 test("legacy point-based allocations remain printable",()=>{const input=modernInput();(input.markingContent as any).entries=[{slotId:"slot-1",number:1,markingModel:"point_based",answer:"Expected response",marking_notes:"Accept equivalents.",marks:10,allocations:[{label:"First valid point",marks:5},{label:"Second valid point",marks:5}]},{...(input.markingContent as any).entries[1]}];assert.equal(buildExamDocument(input,"marking").markingEntries[0].allocations?.length,2)});
 test("edited persisted revision content appears in the render model",()=>{const input=modernInput();(input.content as any).sections[0].questions[0].text="Teacher-edited current revision.";assert.equal(buildExamDocument(input,"student").sections[0].questions[0].text,"Teacher-edited current revision.")});
+test("legacy explicit marking refusal is blocked before marking or paid candidate PDF projection",()=>{
+  const input=modernInput();
+  (input.markingContent as any).entries[0].answer="Cannot be generated — insufficient evidence";
+  (input.markingContent as any).entries[0].marking_notes="Insufficient evidence to support marking this question.";
+  assert.throws(()=>buildExamDocument(input,"marking"),{message:INCOMPLETE_STORED_MARKING_MESSAGE});
+  assert.throws(()=>buildExamDocument(input,"student"),{message:INCOMPLETE_STORED_MARKING_MESSAGE});
+});
 test("safe filenames remove traversal and header characters",()=>{const name=safePdfFilename(["../../School\r\nX-Test: yes","Math/Science","Grade 9"]);assert.equal(name.includes("/"),false);assert.equal(name.includes("\r"),false);assert.ok(name.endsWith(".pdf"))});
 test("marking filename is deterministic and distinct",()=>assert.equal(safePdfFilename(["School","Math"],true),"School_Math_Marking_Scheme.pdf"));
 test("filenames have a bounded length",()=>assert.ok(safePdfFilename(["x".repeat(1000)]).length<=174));
@@ -50,7 +70,7 @@ test("admin authority is explicitly supported",()=>assert.equal(mayAccessExam("a
 test("unauthenticated access is denied",()=>assert.equal(mayAccessExam(null,null,"owner"),false));
 test("PDF route is server-controlled and no-store",()=>{const source=readFileSync(new URL("../../app/api/exams/[id]/pdf/route.ts",import.meta.url),"utf8");assert.match(source,/loadCanonicalExamDocument/);assert.match(source,/private, no-store/);assert.doesNotMatch(source,/request\.json\(/)});
 test("document kind parser accepts only absent, student, or marking",()=>{assert.equal(parseExamDocumentKind(new URLSearchParams()),"student");assert.equal(parseExamDocumentKind(new URLSearchParams("kind=student")),"student");assert.equal(parseExamDocumentKind(new URLSearchParams("kind=marking")),"marking");for(const query of ["kind=random","kind=","kind=marking&kind=student"])assert.throws(()=>parseExamDocumentKind(new URLSearchParams(query)))});
-test("PDF route does not fetch model URLs or read arbitrary files",()=>{const source=readFileSync(new URL("./pdf.tsx",import.meta.url),"utf8");assert.doesNotMatch(source,/fetch\(|<Image|src=|href=|readFile/)});
+test("PDF route does not fetch model URLs or read arbitrary files",()=>{const source=readFileSync(new URL("./pdf.tsx",import.meta.url),"utf8");assert.doesNotMatch(source,/fetch\(|href=|readFile/)});
 test("renderer does not use arbitrary HTML",()=>{for(const file of ["../../components/exam-document/exam-document.tsx","./pdf.tsx"]){assert.doesNotMatch(readFileSync(new URL(file,import.meta.url),"utf8"),/dangerouslySetInnerHTML|foreignObject/)}});
 test("student renderer contains an END marker",()=>assert.match(readFileSync(new URL("../../components/exam-document/exam-document.tsx",import.meta.url),"utf8"),/>END</));
 test("print CSS targets A4 and safe fragmentation",()=>{const css=readFileSync(new URL("../../app/globals.css",import.meta.url),"utf8");assert.match(css,/size:\s*A4 portrait/);assert.match(css,/break-inside:\s*avoid-page/);assert.match(css,/table-header-group/)});

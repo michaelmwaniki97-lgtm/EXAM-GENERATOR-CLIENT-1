@@ -1,6 +1,8 @@
 import { UUID_PATTERN } from "../admin/validation.ts";
 
 export type BasicExamInput = {
+  paperTitle?: string;
+  sourceMode?: "textbook" | "teacher_scan";
   educationSystem: string;
   level: string;
   gradeId: string;
@@ -35,6 +37,7 @@ export function validateBasicExamInput(
     durationMinutes: { min: number; max: number };
   }
 ): string | null {
+  if (data.paperTitle !== undefined && (typeof data.paperTitle !== "string" || data.paperTitle.trim().length > 120 || /[\u0000-\u001f\u007f]/.test(data.paperTitle))) return "Keep the optional paper title under 120 printable characters.";
   if (!data.educationSystem || !data.level || !data.gradeId) {
     return "Class details are incomplete.";
   }
@@ -52,7 +55,8 @@ export function validateBasicExamInput(
   ) {
     return `Year must be a whole number between ${MIN_EXAM_YEAR} and ${MAX_EXAM_YEAR}.`;
   }
-  if (!Array.isArray(data.topicIds) || data.topicIds.length === 0) {
+  const scanMode = data.sourceMode === "teacher_scan";
+  if (!Array.isArray(data.topicIds) || (!scanMode && data.topicIds.length === 0)) {
     return "Please select at least one curriculum area.";
   }
   if (data.topicIds.length > MAX_CURRICULUM_SELECTIONS) {
@@ -97,6 +101,8 @@ export function validateAssessmentSelection({
   allowedAssessmentTypeIds,
   allowedExamStructureIds,
   componentRule,
+  teacherDefinedComponentIds = [],
+  allowTeacherDefinedComponents = false,
 }: {
   assessmentTypeId: string;
   examStructureId: string;
@@ -104,6 +110,8 @@ export function validateAssessmentSelection({
   allowedAssessmentTypeIds: readonly string[];
   allowedExamStructureIds: readonly string[];
   componentRule: ComponentRuleForValidation;
+  teacherDefinedComponentIds?: readonly string[];
+  allowTeacherDefinedComponents?: boolean;
 }): string | null {
   if (!allowedAssessmentTypeIds.includes(assessmentTypeId)) {
     return "The selected assessment type is not available for this class and subject.";
@@ -113,7 +121,15 @@ export function validateAssessmentSelection({
     return "The selected exam structure is not available for this class, subject, and assessment.";
   }
 
-  if (examStructureId === "standard" && componentId) {
+  const teacherDefined = componentId.startsWith("teacher-cbc-");
+  if (
+    teacherDefined &&
+    (!allowTeacherDefinedComponents || !teacherDefinedComponentIds.includes(componentId))
+  ) {
+    return "The selected teacher-defined component is not valid for this class, subject, and assessment.";
+  }
+
+  if (examStructureId === "standard" && componentId && !teacherDefined) {
     return "A national-practice component cannot be used with a Standard School Exam.";
   }
 
@@ -125,6 +141,9 @@ export function validateAssessmentSelection({
   }
 
   if (componentId) {
+    if (teacherDefined) {
+      return null;
+    }
     if (!componentRule || componentRule.verificationStatus !== "VERIFIED") {
       return "The selected paper/component is not verified for this class and subject.";
     }

@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "educationSystem": "CBC",
+  "grade": "Grade 11",
+  "subject": "Core Mathematics",
+  "verificationStatus": "hierarchy_verified_not_imported",
+  "applicationStatus": "provisional_seed_preserved",
+  "outcomeStatus": "source_required",
+  "source": {
+    "authority": "Kenya Institute of Curriculum Development",
+    "title": "Core Mathematics Grade 11 - October 2025.pdf",
+    "version": "October 2025",
+    "officialLandingPage": "https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-eleven/",
+    "officialDocument": "https://drive.google.com/file/d/10-EFHm5J8wzO8h_zzEstrBKDMeOdrrGY/preview"
+  },
+  "strands": [
+    {
+      "order": 1,
+      "code": "1.0",
+      "name": "Numbers and Algebra",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "1.1",
+          "name": "Quadratic Expressions and Equations"
+        },
+        {
+          "order": 2,
+          "code": "1.2",
+          "name": "Irrational Numbers"
+        },
+        {
+          "order": 3,
+          "code": "1.3",
+          "name": "Linear Inequalities"
+        },
+        {
+          "order": 4,
+          "code": "1.4",
+          "name": "Logarithms II"
+        },
+        {
+          "order": 5,
+          "code": "1.5",
+          "name": "Formulae and Variations"
+        },
+        {
+          "order": 6,
+          "code": "1.6",
+          "name": "Sequences and Series"
+        },
+        {
+          "order": 7,
+          "code": "1.7",
+          "name": "Matrices (I)"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "code": "2.0",
+      "name": "Measurements and Geometry",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "2.1",
+          "name": "Approximation and Errors"
+        },
+        {
+          "order": 2,
+          "code": "2.2",
+          "name": "Angle Properties of a Circle"
+        },
+        {
+          "order": 3,
+          "code": "2.3",
+          "name": "Commercial Arithmetic"
+        },
+        {
+          "order": 4,
+          "code": "2.4",
+          "name": "Circles, Chords and Tangents"
+        },
+        {
+          "order": 5,
+          "code": "2.5",
+          "name": "Trigonometry (II)"
+        },
+        {
+          "order": 6,
+          "code": "2.6",
+          "name": "Graphical Methods"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "code": "3.0",
+      "name": "Statistics and Probability",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "3.1",
+          "name": "Permutations and Combinations"
+        },
+        {
+          "order": 2,
+          "code": "3.2",
+          "name": "Probability II"
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "code": "4.0",
+      "name": "Calculus",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "4.1",
+          "name": "Functions"
+        },
+        {
+          "order": 2,
+          "code": "4.2",
+          "name": "Differentiation (I)"
+        }
+      ]
+    }
+  ]
+}

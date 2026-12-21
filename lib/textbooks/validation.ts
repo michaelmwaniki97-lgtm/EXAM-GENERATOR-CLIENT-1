@@ -14,7 +14,7 @@ export function validateUploadMetadata(file: UploadFileLike | null): string | nu
   if (typeof file.name !== "string" || typeof file.type !== "string" || typeof file.size !== "number" || typeof file.arrayBuffer !== "function")
     return "Select a valid PDF file.";
   if (file.size <= 0) return "The PDF file is empty.";
-  if (file.size > MAX_PDF_BYTES) return "The PDF exceeds the 12 MiB upload limit.";
+  if (file.size > MAX_PDF_BYTES) return `The PDF exceeds the ${Math.floor(MAX_PDF_BYTES / 1024 / 1024)} MiB upload limit.`;
   if (file.type.toLowerCase() !== "application/pdf") return "Only PDF uploads are allowed.";
   if (!/\.pdf$/i.test(file.name)) return "The filename must use the .pdf extension.";
   return null;

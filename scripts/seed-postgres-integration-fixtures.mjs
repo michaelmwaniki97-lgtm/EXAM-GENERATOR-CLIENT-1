@@ -241,6 +241,22 @@ export async function clearPostgresIntegrationIdentityFixtures(environment = pro
   try {
     await client.query("begin");
     await client.query(`
+      delete from public.teacher_notification_reads
+       where notification_key in (
+         select 'announcement:' || a.id::text
+           from public.teacher_system_announcements a
+           join public.admins ad on ad.id = a.created_by
+          where ad.user_id = '00000000-0000-4000-8000-000000000005'
+       )
+    `);
+    await client.query(`
+      delete from public.teacher_system_announcements
+       where created_by in (
+         select id from public.admins
+          where user_id = '00000000-0000-4000-8000-000000000005'
+       )
+    `);
+    await client.query(`
       delete from public.payments
        where teacher_id in (
          select id from public.teachers where user_id in (

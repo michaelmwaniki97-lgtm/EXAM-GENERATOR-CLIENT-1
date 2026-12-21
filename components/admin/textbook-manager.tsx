@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import {
   createTextbookRecord,
   processTextbookDocument,
+  publishReadyTextbookDocument,
   removeTextbookDocument,
   uploadTextbookDocument,
   type TextbookActionState,
@@ -23,6 +24,7 @@ type Document = {
   original_filename: string;
   file_size: number;
   processing_status: string;
+  client1_authorized: boolean;
   processing_error: string | null;
   page_count: number | null;
   chunk_count: number | null;
@@ -89,9 +91,12 @@ export function TextbookManager({
     removeTextbookDocument,
     undefined
   );
+  const [publishState, publishAction, publishing] = useActionState(publishReadyTextbookDocument, undefined);
 
   const documentActions = (document: Document) => (
     <div className="flex flex-wrap gap-2">
+      {document.processing_status === "ready" && !document.client1_authorized && <form action={publishAction}><input type="hidden" name="documentId" value={document.id}/><button disabled={publishing} className="min-h-10 rounded border border-accent px-3 text-sm font-semibold disabled:opacity-50">Publish to eligible teachers</button></form>}
+      {document.client1_authorized && <span className="text-xs text-emerald-800">Published</span>}
       {document.processing_status !== "processing" &&
         document.processing_status !== "ready" && (
           <form action={processAction}>
@@ -100,7 +105,7 @@ export function TextbookManager({
               disabled={processing}
               className="inline-flex min-h-10 items-center rounded-md border border-border px-3 py-2 text-sm font-semibold transition-colors hover:bg-background active:scale-[0.98] disabled:opacity-50 motion-reduce:transform-none"
             >
-              {document.processing_status === "failed" ? "Retry" : "Process"}
+              {document.processing_status === "failed" ? "Retry indexing" : "Resume indexing"}
             </button>
           </form>
         )}
@@ -170,7 +175,7 @@ export function TextbookManager({
           <div className="sm:col-span-2">
             <h2 className="text-base font-semibold text-foreground">Private authorized PDF upload</h2>
             <p className="mt-1 text-sm text-foreground/60">
-              Attach a licensed PDF to an existing textbook record.
+              Upload an authorized PDF. Extraction and indexing happen automatically.
             </p>
           </div>
           <label className="text-sm font-semibold">
@@ -195,7 +200,7 @@ export function TextbookManager({
             </select>
           </label>
           <label className="text-sm font-semibold">
-            PDF (maximum 12 MiB)
+            PDF (maximum 64 MiB)
             <input
               name="pdf"
               type="file"
@@ -222,7 +227,7 @@ export function TextbookManager({
               disabled={uploading}
               className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover active:scale-[0.98] disabled:opacity-60 motion-reduce:transform-none"
             >
-              {uploading ? "Uploading…" : "Upload privately"}
+              {uploading ? "Uploading & indexing..." : "Upload & index textbook"}
             </button>
           </div>
           <div className="sm:col-span-2"><Message state={uploadState} /></div>
@@ -231,6 +236,7 @@ export function TextbookManager({
 
       <Message state={processState} />
       <Message state={removeState} />
+      <Message state={publishState} />
 
       <section aria-labelledby="documents-heading">
         <div className="mb-3 flex items-center justify-between gap-3">

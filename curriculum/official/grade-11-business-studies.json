@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "educationSystem": "CBC",
+  "grade": "Grade 11",
+  "subject": "Business Studies",
+  "verificationStatus": "hierarchy_verified_not_imported",
+  "applicationStatus": "provisional_seed_preserved",
+  "outcomeStatus": "source_required",
+  "source": {
+    "authority": "Kenya Institute of Curriculum Development",
+    "title": "Business Studies Grade 11 -October 2025.pdf",
+    "version": "October 2025",
+    "officialLandingPage": "https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-eleven/",
+    "officialDocument": "https://drive.google.com/file/d/1l7zGw0k_uFDMmMYc62pXOmCTAY03EO8a/preview"
+  },
+  "strands": [
+    {
+      "order": 1,
+      "code": "1.0",
+      "name": "Business and Money Management",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "1.1",
+          "name": "Savings and Investments"
+        },
+        {
+          "order": 2,
+          "code": "1.2",
+          "name": "Financial Markets"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "code": "2.0",
+      "name": "Business and Its Environment",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "2.1",
+          "name": "Types of Business Ownership"
+        },
+        {
+          "order": 2,
+          "code": "2.2",
+          "name": "Methods of Price Determination"
+        },
+        {
+          "order": 3,
+          "code": "2.3",
+          "name": "Entrepreneurship"
+        },
+        {
+          "order": 4,
+          "code": "2.4",
+          "name": "Procurement"
+        },
+        {
+          "order": 5,
+          "code": "2.5",
+          "name": "Marketing"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "code": "3.0",
+      "name": "Government and Global Influence in Business",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "3.1",
+          "name": "Public Finance"
+        },
+        {
+          "order": 2,
+          "code": "3.2",
+          "name": "Consumer and Investor Protection"
+        },
+        {
+          "order": 3,
+          "code": "3.3",
+          "name": "Financial Regulators in Business"
+        },
+        {
+          "order": 4,
+          "code": "3.4",
+          "name": "International Trade"
+        },
+        {
+          "order": 5,
+          "code": "3.5",
+          "name": "Economic Development and Planning in Kenya"
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "code": "4.0",
+      "name": "Financial Records in Business",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "4.1",
+          "name": "The Ledger"
+        },
+        {
+          "order": 2,
+          "code": "4.2",
+          "name": "Trial Balance"
+        },
+        {
+          "order": 3,
+          "code": "4.3",
+          "name": "Cash Books"
+        }
+      ]
+    }
+  ]
+}

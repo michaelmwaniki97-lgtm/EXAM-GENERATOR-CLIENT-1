@@ -38,6 +38,7 @@ test("production image uses Next standalone output, exact Node line, and a non-r
     "node_modules/bcrypt",
     "node_modules/esbuild",
     "node_modules/fsevents",
+    "node_modules/tesseract.js",
     "node_modules/unrs-resolver",
   ]);
   assert.match(dockerfile, /npx next build --webpack/);
@@ -63,6 +64,24 @@ test("production compose exposes only Caddy while database remains private and p
   }
   assert.match(databaseBlock, /pgvector\/pgvector:0\.8\.6-pg17-bookworm/);
   assert.match(caddyBlock, /caddy:2\.11\.4-alpine/);
+});
+
+test("every production private upload root uses the persistent private file volume", async () => {
+  const [compose, example] = await Promise.all([
+    read("docker-compose.production.yml"), read("deploy/selfhosted.env.example"),
+  ]);
+  assert.match(compose, /- textbook_files:\/data\/textbooks/);
+  assert.match(example, /^TEXTBOOK_STORAGE_ROOT=\/data\/textbooks$/m);
+  const roots = new Map([...(example.matchAll(/^(TEACHER_NOTES_STORAGE_ROOT|SCAN_TO_EXAM_STORAGE_ROOT|SCHOOL_BRANDING_STORAGE_ROOT|SBA_STORAGE_ROOT)=(.+)$/gm))].map(([, name, value]) => [name, value]));
+  assert.equal(roots.size, 4);
+  assert.equal(new Set(roots.values()).size, 4);
+  for (const value of roots.values()) assert.match(value, /^\/data\/textbooks\/private-[a-z]+$/);
+});
+
+test("Docker build context excludes local teacher files and generated acceptance artifacts", async () => {
+  const ignore = await read(".dockerignore");
+  for (const path of [".local", "output", "artifacts", ".next-acceptance", "tmp", "backups", "*.dump"])
+    assert.match(ignore, new RegExp(`^${path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "m"));
 });
 
 test("schema migration is an explicit one-off job with checksum ledger and no parity password", async () => {

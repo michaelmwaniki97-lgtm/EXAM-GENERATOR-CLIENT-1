@@ -13,13 +13,13 @@ export function ProgressBar({ currentStep }: { currentStep: number }) {
         </div>
         <span className="font-mono text-xs tabular-nums text-foreground/55">{Math.round((currentStep / STEP_LABELS.length) * 100)}%</span>
       </div>
-      <div className="grid grid-cols-6 gap-1.5 md:hidden" aria-hidden="true">
+      <div className="grid grid-cols-7 gap-1.5 md:hidden" aria-hidden="true">
         {STEP_LABELS.map((label, index) => (
           <span key={label} className={`h-1 rounded-full transition-colors duration-200 ${index < currentStep ? "bg-accent" : "bg-border"}`} />
         ))}
       </div>
 
-      <ol className="hidden grid-cols-6 items-start md:grid">
+      <ol className="hidden grid-cols-7 items-start md:grid">
         {STEP_LABELS.map((label, index) => {
           const stepNumber = index + 1;
           const isComplete = stepNumber < currentStep;

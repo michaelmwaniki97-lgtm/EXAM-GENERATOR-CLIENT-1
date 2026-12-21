@@ -1,0 +1,38 @@
+{
+  "errors": [],
+  "final_plan": "",
+  "judge": {
+    "errors": [],
+    "status": "pending",
+    "summary": ""
+  },
+  "keep_open": false,
+  "phase": "planning",
+  "planners": [
+    {
+      "errors": [],
+      "id": "codex-1",
+      "status": "running",
+      "summary": "starting…"
+    },
+    {
+      "errors": [],
+      "id": "claude-2",
+      "status": "running",
+      "summary": "starting…"
+    },
+    {
+      "errors": [],
+      "id": "gemini-3",
+      "status": "pending",
+      "summary": ""
+    }
+  ],
+  "run_id": "20261101-review-the-ux-direction-for-an-existing",
+  "task_brief": "Task: Review the UX direction for an existing Next.js teacher assessment workspace. User supplied references: warm white Notion-like editorial dashboard with narrow sidebar, dark dense Linear-like navigation, and light blue business analytics. Primary desired direction: Notion-like, professional, minimal, no decorative AI dashboard cliches. Scope: dashboard, navigation shell, notification centre, appearance settings, search/command palette, help/onboarding, profile. Existing functional teacher workflows and real data must remain intact. Produce a concrete design plan covering hierarchy, tokens, typography using system fonts, light/dark mode, responsive behavior, accessibility, and implementation priorities. Do not invent metrics or activity. No code changes requested from planners.",
+  "timestamps": {
+    "started_at": "2026-11-01T02:52:48.587444+00:00",
+    "updated_at": "2026-11-01T02:52:48.637580+00:00"
+  },
+  "ui_deadline": "2026-11-01T03:22:48.587485+00:00"
+}

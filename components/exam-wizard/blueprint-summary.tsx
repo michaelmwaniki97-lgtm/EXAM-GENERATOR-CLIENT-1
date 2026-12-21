@@ -1,13 +1,8 @@
 import { AlertTriangle, CheckCircle2, ListChecks } from "lucide-react";
-import {
-  getSchoolAssessmentType,
-  resolveAssessmentRules,
-  type AssessmentContext,
-} from "@/lib/assessment/rules";
-import { resolveAssessmentProfile } from "@/lib/assessment/profiles";
-import { buildExamBlueprint } from "@/lib/blueprint/engine";
 import type { ExamBlueprint } from "@/lib/blueprint/types";
 import type { Strand, WizardData } from "./types";
+import { buildPreview } from "./blueprint-preview";
+import { topicDistribution } from "@/lib/blueprint/topic-distribution";
 
 function timeFitLabel(blueprint: ExamBlueprint): string {
   if (blueprint.timeFit.status === "WARNING_TIME_PRESSURE") {
@@ -19,102 +14,6 @@ function timeFitLabel(blueprint: ExamBlueprint): string {
   return "Fits selected duration";
 }
 
-function buildPreview(
-  data: WizardData,
-  strands: Strand[]
-): ExamBlueprint | null {
-  if (
-    !data.educationSystem ||
-    !data.level ||
-    !data.gradeId ||
-    !data.gradeName ||
-    !data.subjectId ||
-    !data.subjectName ||
-    !data.examType ||
-    !data.difficulty ||
-    !data.marks ||
-    !data.duration
-  ) {
-    return null;
-  }
-
-  const assessmentType = getSchoolAssessmentType(data.examType);
-  if (!assessmentType) return null;
-  const context: AssessmentContext = {
-    educationSystem: data.educationSystem,
-    level: data.level,
-    gradeName: data.gradeName,
-    subjectName: data.subjectName,
-  };
-  const rules = resolveAssessmentRules(
-    context,
-    data.examType,
-    data.examStructure
-  );
-  const componentRule = rules.officialComponentRule;
-  const component =
-    componentRule?.verificationStatus === "VERIFIED"
-      ? componentRule.components.find(
-          (candidate) => candidate.id === data.componentId
-        ) ?? null
-      : null;
-  const curriculum = strands.flatMap((strand) =>
-    strand.sub_strands
-      .filter((subStrand) => data.topicIds.includes(subStrand.id))
-      .map((subStrand) => ({
-        curriculumId: subStrand.id,
-        parentId: strand.id,
-        parentName: strand.name,
-        name: subStrand.name,
-        parentSortOrder: strand.sort_order,
-        sortOrder: subStrand.sort_order,
-        gradeId: data.gradeId,
-        subjectId: data.subjectId,
-        isActive: true,
-        verificationStatus: subStrand.verification_status,
-        sourceRef: subStrand.source_ref,
-        outcomesAvailable: false,
-      }))
-  );
-
-  try {
-    const assessmentProfile = resolveAssessmentProfile({
-      educationSystem: data.educationSystem,
-      level: data.level,
-      gradeName: data.gradeName,
-      subjectName: data.subjectName,
-      assessmentType: assessmentType.id,
-      examStructure: data.examStructure,
-      component,
-      requestedMarks: data.marks,
-      requestedDurationMinutes: data.duration,
-    });
-    return buildExamBlueprint({
-      educationSystem: data.educationSystem,
-      educationLevel: data.level,
-      gradeId: data.gradeId,
-      gradeName: data.gradeName,
-      subjectId: data.subjectId,
-      subjectName: data.subjectName,
-      assessmentType,
-      examStructure: data.examStructure,
-      allowedExamStructures: rules.allowedExamStructures,
-      component,
-      allowedComponentIds:
-        componentRule?.verificationStatus === "VERIFIED"
-          ? componentRule.components.map((candidate) => candidate.id)
-          : [],
-      assessmentProfile,
-      totalMarks: data.marks,
-      durationMinutes: data.duration,
-      difficulty: data.difficulty,
-      curriculum,
-    });
-  } catch {
-    return null;
-  }
-}
-
 export function BlueprintSummary({
   data,
   strands,
@@ -124,6 +23,7 @@ export function BlueprintSummary({
 }) {
   const blueprint = buildPreview(data, strands);
   if (!blueprint) return null;
+  const distribution = topicDistribution(blueprint);
 
   return (
     <section
@@ -317,7 +217,7 @@ export function BlueprintSummary({
                     {allocation.parentName} · {allocation.displayName}
                   </span>
                   <span className="shrink-0 font-semibold text-foreground">
-                    {allocation.targetMarks} marks
+                    {distribution.uncertain.has(allocation.curriculumId) ? `${distribution.actual.get(allocation.curriculumId) ?? 0} compulsory marks + shared or choice marks` : `${distribution.actual.get(allocation.curriculumId) ?? 0} assigned marks`} · target estimate {allocation.targetMarks}
                   </span>
                 </div>
               ))}

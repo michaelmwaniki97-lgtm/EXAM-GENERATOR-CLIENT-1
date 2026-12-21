@@ -19,6 +19,8 @@ export type ExamStrand = {
   source_code: string | null;
   verification_status: CurriculumVerificationStatus;
   source_ref: string | null;
+  source_grade_name?: string;
+  source_grade_id?: string;
   sub_strands: ExamSubStrand[];
 };
 
@@ -119,6 +121,8 @@ export function orderActiveCurriculum(rows: readonly CurriculumStrandRow[]): Exa
       source_code: strand.source_code ?? null,
       verification_status: strand.verification_status ?? "unverified",
       source_ref: strand.source_ref ?? null,
+      source_grade_name: strand.source_grade_name,
+      source_grade_id: strand.source_grade_id,
       sub_strands: [...(strand.sub_strands ?? [])]
         .map((subStrand) => ({
           id: subStrand.id,
@@ -130,7 +134,7 @@ export function orderActiveCurriculum(rows: readonly CurriculumStrandRow[]): Exa
         }))
         .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)),
     }))
-    .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+    .sort((a, b) => (a.source_grade_name ?? "").localeCompare(b.source_grade_name ?? "") || a.sort_order - b.sort_order || a.name.localeCompare(b.name));
 }
 
 export function validateNewExamCurriculumSelection({
@@ -138,12 +142,23 @@ export function validateNewExamCurriculumSelection({
   subjectId,
   selectedIds,
   rows,
+  allowedSourceGradeIds,
+  taughtTopicIds,
+  requireVerified,
 }: {
   gradeId: string;
   subjectId: string;
   selectedIds: readonly string[];
   rows: readonly SelectedCurriculumRow[];
+  allowedSourceGradeIds?: readonly string[];
+  taughtTopicIds?: readonly string[];
+  requireVerified?: boolean;
 }): string | null {
+  const allowedGrades = new Set(allowedSourceGradeIds ?? [gradeId]);
+  if (!allowedGrades.has(gradeId)) return "The target Grade/Form is outside the assessment coverage policy.";
+  if (taughtTopicIds && selectedIds.some(id => !taughtTopicIds.includes(id))) {
+    return "Selected curriculum is outside the confirmed taught scope.";
+  }
   const byId = new Map(rows.map((row) => [row.id, row]));
   if (selectedIds.some((id) => !byId.has(id))) {
     return "One or more selected curriculum records no longer exist.";
@@ -154,8 +169,11 @@ export function validateNewExamCurriculumSelection({
     if (!row.strand?.is_active) {
       return "Inactive legacy curriculum cannot be used for a new exam.";
     }
-    if (row.strand.grade_id !== gradeId || row.strand.subject_id !== subjectId) {
+    if (!allowedGrades.has(row.strand.grade_id) || row.strand.subject_id !== subjectId) {
       return "Selected curriculum does not belong to the chosen class and subject.";
+    }
+    if (requireVerified && (row.verification_status !== "verified_official" || row.strand.verification_status !== "verified_official")) {
+      return "Official-format generation requires verified source curriculum for every selected area.";
     }
   }
 

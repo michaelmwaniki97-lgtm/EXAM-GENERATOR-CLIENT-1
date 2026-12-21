@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "educationSystem": "CBC",
+  "grade": "Grade 10",
+  "subject": "Agriculture",
+  "verificationStatus": "hierarchy_verified_not_imported",
+  "applicationStatus": "provisional_seed_preserved",
+  "outcomeStatus": "source_required",
+  "source": {
+    "authority": "Kenya Institute of Curriculum Development",
+    "title": "Agriculture Grade 10 - July 2025.pdf",
+    "version": "July 2025",
+    "officialLandingPage": "https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-ten/",
+    "officialDocument": "https://drive.google.com/file/d/1AWkdwe-QpHx3wcyjjBM_ALRAnrC_X6ER/preview"
+  },
+  "strands": [
+    {
+      "order": 1,
+      "code": "1.0",
+      "name": "Crop Production",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "1.1",
+          "name": "Agricultural Land"
+        },
+        {
+          "order": 2,
+          "code": "1.2",
+          "name": "Properties of Soil"
+        },
+        {
+          "order": 3,
+          "code": "1.3",
+          "name": "Land Preparation"
+        },
+        {
+          "order": 4,
+          "code": "1.4",
+          "name": "Field Management Practices"
+        },
+        {
+          "order": 5,
+          "code": "1.5",
+          "name": "Growing Selected Crops"
+        },
+        {
+          "order": 6,
+          "code": "1.6",
+          "name": "Crop Protection"
+        },
+        {
+          "order": 7,
+          "code": "1.7",
+          "name": "General Crop Harvesting"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "code": "2.0",
+      "name": "Animal Production",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "2.1",
+          "name": "Breeds of Livestock"
+        },
+        {
+          "order": 2,
+          "code": "2.2",
+          "name": "Animal Handling and Safety"
+        },
+        {
+          "order": 3,
+          "code": "2.3",
+          "name": "General Animal Health"
+        },
+        {
+          "order": 4,
+          "code": "2.4",
+          "name": "Bee Keeping"
+        },
+        {
+          "order": 5,
+          "code": "2.5",
+          "name": "Animal Rearing Project"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "code": "3.0",
+      "name": "Agricultural Technologies and Entrepreneurship",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "3.1",
+          "name": "Tools and Equipment"
+        },
+        {
+          "order": 2,
+          "code": "3.2",
+          "name": "Product Processing and Value Addition"
+        },
+        {
+          "order": 3,
+          "code": "3.3",
+          "name": "Establishing Agricultural Enterprise"
+        },
+        {
+          "order": 4,
+          "code": "3.4",
+          "name": "Marketing Agricultural Produce"
+        },
+        {
+          "order": 5,
+          "code": "3.5",
+          "name": "Composting Techniques"
+        }
+      ]
+    }
+  ]
+}

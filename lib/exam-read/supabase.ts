@@ -5,10 +5,10 @@ import type { UserRole } from "../auth/session.ts";
 import type { AuthorizedExamDocumentRow, ExamDocumentAccessMetadata, ExamDocumentReadRepository, ExamReadRepository, RecentTeacherExam, TeacherExamForEditing, TeacherExamListItem, TeacherExamPaymentMetadata, TrustedExamReadRepository, RecentExamQuestionHistory } from "./contracts.ts";
 
 const RECENT_COLUMNS = "id, exam_type, status, created_at, subjects(name), grades(name)";
-const LIST_COLUMNS = "id, exam_type, marks, duration, difficulty, term, year, status, created_at, subjects(name), grades(name)";
+const LIST_COLUMNS = "id, exam_type, marks, duration, difficulty, term, year, status, created_at, content, subjects(name), grades(name)";
 const EDIT_COLUMNS = "id, teacher_id, subject_id, grade_id, exam_type, difficulty, status, revision, content, marking_schemes(content)";
 const ACCESS_COLUMNS = "id, status, revision";
-const DOCUMENT_COLUMNS = "id, exam_type, marks, duration, term, year, content, teachers(school)";
+const DOCUMENT_COLUMNS = "id, teacher_id, exam_type, marks, duration, term, year, content, teachers(school)";
 const MARKING_DOCUMENT_COLUMNS = `${DOCUMENT_COLUMNS}, marking_schemes(content)`;
 
 export class SupabaseExamReadRepository implements ExamReadRepository, ExamDocumentReadRepository {
@@ -45,7 +45,11 @@ export class SupabaseExamReadRepository implements ExamReadRepository, ExamDocum
   async listTeacherExams(): Promise<TeacherExamListItem[]> {
     const { data, error } = await this.client.from("exams").select(LIST_COLUMNS).eq("teacher_id", this.teacherId).order("created_at", { ascending: false });
     if (error) throw new Error("Could not load exams.");
-    return (data ?? []) as unknown as TeacherExamListItem[];
+    return (data ?? []).map(row => {
+      const { content, ...exam } = row;
+      const meta = content && typeof content === "object" && "meta" in content ? content.meta as Record<string, unknown> : null;
+      return { ...exam, paper_title: typeof meta?.paperTitle === "string" ? meta.paperTitle : null };
+    }) as unknown as TeacherExamListItem[];
   }
 
   async getTeacherExamForEditing(id: string): Promise<TeacherExamForEditing | null> {

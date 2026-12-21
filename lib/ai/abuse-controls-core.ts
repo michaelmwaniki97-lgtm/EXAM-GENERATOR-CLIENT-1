@@ -11,6 +11,7 @@ export const AI_ABUSE_LIMITS = {
   questionBatchSize: 2,
   questionAttemptsPerBatch: 2,
   markingAttemptsPerSlot: 2,
+  finalRepairProviderCalls: 4,
   regenerationAttempts: 2,
   // Every supported blueprint has positive integer slot marks whose sum is
   // bounded by the existing 300-mark application/blueprint limit.
@@ -21,7 +22,8 @@ export const MAX_GENERATION_PROVIDER_CALLS =
   Math.ceil(
     AI_ABUSE_LIMITS.maximumQuestionSlots / AI_ABUSE_LIMITS.questionBatchSize
   ) * AI_ABUSE_LIMITS.questionAttemptsPerBatch +
-  AI_ABUSE_LIMITS.maximumQuestionSlots * AI_ABUSE_LIMITS.markingAttemptsPerSlot;
+  AI_ABUSE_LIMITS.maximumQuestionSlots * AI_ABUSE_LIMITS.markingAttemptsPerSlot +
+  AI_ABUSE_LIMITS.finalRepairProviderCalls;
 
 /** This is intentionally opt-in and cannot be enabled in production. */
 export function developmentGenerationQuotaBypassEnabled(
@@ -67,7 +69,8 @@ export function assertGenerationProviderBudget(blueprint: ExamBlueprint): {
   const maximumProviderCalls =
     Math.ceil(questionSlots / AI_ABUSE_LIMITS.questionBatchSize) *
       AI_ABUSE_LIMITS.questionAttemptsPerBatch +
-    questionSlots * AI_ABUSE_LIMITS.markingAttemptsPerSlot;
+    questionSlots * AI_ABUSE_LIMITS.markingAttemptsPerSlot +
+    AI_ABUSE_LIMITS.finalRepairProviderCalls;
   if (
     questionSlots < 1 ||
     questionSlots > AI_ABUSE_LIMITS.maximumQuestionSlots ||

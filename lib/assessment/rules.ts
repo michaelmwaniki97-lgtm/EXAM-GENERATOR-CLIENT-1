@@ -11,6 +11,7 @@ export type SchoolAssessmentTypeId =
   | "diagnostic_assessment"
   | "assignment"
   | "kjsea_practice"
+  | "kpsea_practice"
   | "mock"
   | "custom";
 
@@ -22,7 +23,10 @@ export type SchoolAssessmentType = {
   defaultDuration: number | null;
 };
 
-export type OfficialComponentType = "WRITTEN" | "PRACTICAL";
+/** Delivery is authoritative component metadata; never derive it from a paper number. */
+export type AssessmentDeliveryMode = "WRITTEN" | "PRACTICAL" | "PROJECT" | "ORAL" | "PERFORMANCE" | "COURSEWORK" | "OBSERVATION" | "DIGITAL" | "UNKNOWN";
+/** Retained for existing blueprint consumers. New code should use deliveryMode. */
+export type OfficialComponentType = AssessmentDeliveryMode;
 
 export type ComponentVerificationStatus =
   | "VERIFIED"
@@ -44,10 +48,12 @@ export type OfficialRuleSource = {
 
 export type OfficialComponent = {
   id: string;
-  paperNumber: number;
+  paperNumber: number | null;
   paperCode: string;
   label: string;
+  officialName: string;
   officialLabel: string;
+  deliveryMode: AssessmentDeliveryMode;
   componentType: OfficialComponentType;
   durationMinutes: number;
   officialMarks: number | null;
@@ -80,6 +86,63 @@ export type AssessmentRuleResolution = {
   defaultExamStructure: ExamStructure;
   officialComponentRule: OfficialComponentRule | null;
 };
+
+/**
+ * The single runtime applicability projection used by the wizard.  It is
+ * intentionally derived from the canonical component rules rather than from
+ * a second JSON list, so a component cannot be displayed without passing the
+ * same context checks used by server-side validation.
+ */
+export type ApplicableAssessmentComponent = {
+  component: OfficialComponent;
+  /** ACTIVE means the complete KJSEA profile is available.  RESEARCH means
+   * only the verified KCSE identity/duration is asserted. */
+  activationStatus: "ACTIVE" | "RESEARCH";
+  availabilityNote: string;
+};
+
+/** Teacher-configurable CBC/CBE assessment categories. They are never national-paper identities. */
+export type TeacherDefinedCbcComponent = {
+  id: string; source: "teacher_defined"; category: "WRITTEN" | "PRACTICAL" | "PROJECT" | "PERFORMANCE" | "SBA_WRITTEN" | "SBA_OBSERVATION";
+  label: string; deliveryMode: AssessmentDeliveryMode; gradeBand: "lower_primary" | "upper_primary" | "junior_school" | "senior_school";
+  subjectName: string; supportedAssessmentTypes: readonly SchoolAssessmentTypeId[];
+  availabilityNote: string;
+};
+
+/** A canonical teacher category is never a verified national paper identity. */
+export type CanonicalAssessmentComponent =
+  | OfficialComponent
+  | TeacherDefinedCbcComponent;
+
+export function isTeacherDefinedCbcComponent(
+  component: CanonicalAssessmentComponent
+): component is TeacherDefinedCbcComponent {
+  return component.source === "teacher_defined";
+}
+
+const PRACTICAL_SUBJECTS = new Set(["Integrated Science", "Biology", "Chemistry", "Physics", "Agriculture", "Home Science"]);
+function cbcBand(context: AssessmentContext): TeacherDefinedCbcComponent["gradeBand"] | null {
+  if (context.educationSystem !== "CBC") return null; const grade = Number(/^Grade\s+(\d+)$/i.exec(context.gradeName)?.[1]);
+  if (grade >= 1 && grade <= 3) return "lower_primary"; if (grade <= 6) return "upper_primary"; if (grade <= 9) return "junior_school"; if (grade <= 12) return "senior_school"; return null;
+}
+/** Canonical catalogue only; callers must still validate/compile these categories before generation. */
+export function resolveTeacherDefinedCbcComponents(context: AssessmentContext, assessmentTypeId: string): readonly TeacherDefinedCbcComponent[] {
+  const gradeBand = cbcBand(context); if (!gradeBand || !CBC_ASSESSMENT_TYPE_IDS.includes(assessmentTypeId as SchoolAssessmentTypeId)) return [];
+  const subject = context.subjectName; const safe = subject.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  const make = (category: TeacherDefinedCbcComponent["category"], label: string, deliveryMode: AssessmentDeliveryMode): TeacherDefinedCbcComponent => ({ id:`teacher-cbc-${gradeBand}-${safe}-${category.toLowerCase()}`, source:"teacher_defined", category, label, deliveryMode, gradeBand, subjectName:subject, supportedAssessmentTypes:CBC_ASSESSMENT_TYPE_IDS, availabilityNote:"Teacher-configured CBC/CBE school assessment category; not an official national component." });
+  const result: TeacherDefinedCbcComponent[] = [make("WRITTEN", "Teacher-defined written assessment", "WRITTEN")];
+  if (PRACTICAL_SUBJECTS.has(subject)) result.push(make("PRACTICAL", "Teacher-defined practical assessment", "PRACTICAL"));
+  // Project, performance and observation evidence cannot yet be represented by
+  // the written-question generator, marking editor and PDF contract.
+  if (gradeBand !== "lower_primary" && (assessmentTypeId === "assignment" || assessmentTypeId === "custom")) result.push(make("SBA_WRITTEN", "Teacher-defined SBA written tool", "COURSEWORK"));
+  return result;
+}
+
+export function componentDisplayName(component: Pick<OfficialComponent, "officialName" | "paperNumber" | "deliveryMode">): string {
+  const paper = component.paperNumber === null ? null : `Paper ${component.paperNumber}`;
+  const mode = component.deliveryMode.charAt(0) + component.deliveryMode.slice(1).toLowerCase();
+  return [component.officialName, paper && `${paper} (${mode})`].filter(Boolean).join(" — ");
+}
 
 export const APPLICATION_EXAM_LIMITS = {
   marks: { min: 1, max: 300 },
@@ -146,6 +209,13 @@ export const SCHOOL_ASSESSMENT_TYPES: Readonly<
     defaultMarks: null,
     defaultDuration: null,
   },
+  kpsea_practice: {
+    id: "kpsea_practice",
+    label: "KPSEA Practice (school format)",
+    description: "Teacher-configured MCQ practice using verified KPSEA duration and response method; item count and marks are not claimed as official.",
+    defaultMarks: 50,
+    defaultDuration: null,
+  },
   mock: {
     id: "mock",
     label: "Mock",
@@ -176,6 +246,15 @@ const CBC_ASSESSMENT_TYPE_IDS: readonly SchoolAssessmentTypeId[] = [
 const GRADE_NINE_ASSESSMENT_TYPE_IDS: readonly SchoolAssessmentTypeId[] = [
   ...CBC_ASSESSMENT_TYPE_IDS,
   "kjsea_practice",
+];
+
+const KPSEA_PRACTICE_SUBJECTS = new Set(["Mathematics", "English", "Kiswahili"]);
+export function kpseaPracticeDuration(subjectName: string): number | null {
+  return subjectName === "Mathematics" ? 80 : subjectName === "English" || subjectName === "Kiswahili" ? 60 : null;
+}
+const GRADE_SIX_KPSEA_ASSESSMENT_TYPE_IDS: readonly SchoolAssessmentTypeId[] = [
+  ...CBC_ASSESSMENT_TYPE_IDS,
+  "kpsea_practice",
 ];
 
 const FORM_ASSESSMENT_TYPE_IDS: readonly SchoolAssessmentTypeId[] = [
@@ -226,15 +305,17 @@ function kjseaComponent(
   label: string,
   durationMinutes: number,
   officialMarks: number,
-  componentType: OfficialComponentType = "WRITTEN"
+  deliveryMode: AssessmentDeliveryMode = "WRITTEN"
 ): OfficialComponent {
   return {
     id: `kjsea-2026-${paperCode.replace("/", "-")}`,
     paperNumber,
     paperCode,
     label,
+    officialName: label,
     officialLabel: label,
-    componentType,
+    deliveryMode,
+    componentType: deliveryMode,
     durationMinutes,
     officialMarks,
     verificationStatus: "VERIFIED",
@@ -256,9 +337,24 @@ const VERIFIED_KJSEA_COMPONENTS: Readonly<Record<string, readonly OfficialCompon
     kjseaComponent(1, "905/1", "Integrated Science Paper 1", 100, 70),
     kjseaComponent(2, "905/2", "Integrated Science Written Practical Skills", 60, 30, "PRACTICAL"),
   ],
+  Agriculture: [kjseaComponent(1, "906/1", "Agriculture Written Paper", 100, 70)],
   "Social Studies": [kjseaComponent(1, "907", "Social Studies", 90, 100)],
   "Christian Religious Education": [
     kjseaComponent(1, "908", "Christian Religious Education", 90, 100),
+  ],
+  "Islamic Religious Education": [
+    kjseaComponent(1, "909", "Islamic Religious Education", 90, 100),
+  ],
+  "Hindu Religious Education": [
+    kjseaComponent(1, "910", "Hindu Religious Education", 90, 100),
+  ],
+  // The local Grade 7–9 "Creative Arts" curriculum candidates cite KICD's
+  // Creative Arts and Sports designs. This alias is limited to KJSEA 911/2.
+  "Creative Arts": [
+    kjseaComponent(2, "911/2", "Creative Arts & Sports Written Paper", 100, 100),
+  ],
+  "Pre-Technical Studies": [
+    kjseaComponent(1, "912/1", "Pre-Technical Studies Written Paper", 100, 80),
   ],
 };
 
@@ -268,7 +364,7 @@ function kcseComponent({
   label,
   officialLabel,
   durationMinutes,
-  componentType = "WRITTEN",
+  deliveryMode = "WRITTEN",
   verificationStatus = "VERIFIED",
 }: {
   subjectCode: string;
@@ -276,7 +372,7 @@ function kcseComponent({
   label: string;
   officialLabel: string;
   durationMinutes: number;
-  componentType?: OfficialComponentType;
+  deliveryMode?: AssessmentDeliveryMode;
   verificationStatus?: ComponentVerificationStatus;
 }): OfficialComponent {
   return {
@@ -284,8 +380,10 @@ function kcseComponent({
     paperNumber,
     paperCode: `${subjectCode}/${paperNumber}`,
     label,
+    officialName: officialLabel.replace(/\s+\((?:Practical|Theory)\)$/i, ""),
     officialLabel,
-    componentType,
+    deliveryMode,
+    componentType: deliveryMode,
     durationMinutes,
     officialMarks: null,
     verificationStatus,
@@ -315,7 +413,7 @@ function kcseSubjectRule({
       subjectCode,
       officialSubjectName,
       components: [...components].sort(
-        (a, b) => a.paperNumber - b.paperNumber
+        (a, b) => (a.paperNumber ?? Number.MAX_SAFE_INTEGER) - (b.paperNumber ?? Number.MAX_SAFE_INTEGER)
       ),
       componentSelectionRequired: true,
       source: KCSE_2026_SOURCE,
@@ -430,7 +528,7 @@ const VERIFIED_KCSE_SUBJECT_RULES = [
         label: "Paper 3 — Practical",
         officialLabel: "Chemistry (Practical)",
         durationMinutes: 135,
-        componentType: "PRACTICAL",
+        deliveryMode: "PRACTICAL",
       }),
     ],
   }),
@@ -459,7 +557,7 @@ const VERIFIED_KCSE_SUBJECT_RULES = [
         label: "Paper 3 — Practical",
         officialLabel: "Biology (Practical)",
         durationMinutes: 105,
-        componentType: "PRACTICAL",
+        deliveryMode: "PRACTICAL",
         verificationStatus: "VERIFIED_STRUCTURE",
       }),
     ],
@@ -488,7 +586,7 @@ const VERIFIED_KCSE_SUBJECT_RULES = [
         label: "Paper 3 — Practical",
         officialLabel: "Physics (Practical)",
         durationMinutes: 150,
-        componentType: "PRACTICAL",
+        deliveryMode: "PRACTICAL",
       }),
     ],
   }),
@@ -529,12 +627,28 @@ export function isSupportedNewExamGrade(
   gradeName: string,
   level: string
 ): boolean {
-  const gradeMatch = /^Grade\s+([1-9])$/i.exec(gradeName);
+  const gradeMatch = /^Grade\s+(\d+)$/i.exec(gradeName);
+
   if (gradeMatch) {
     const grade = Number(gradeMatch[1]);
-    if (grade <= 3) return level === "Lower Primary";
-    if (grade <= 6) return level === "Upper Primary";
-    return level === "Junior School";
+
+    if (grade >= 1 && grade <= 3) {
+      return level === "Lower Primary";
+    }
+
+    if (grade >= 4 && grade <= 6) {
+      return level === "Upper Primary";
+    }
+
+    if (grade >= 7 && grade <= 9) {
+      return level === "Junior School";
+    }
+
+    if (grade >= 10 && grade <= 12) {
+      return level === "Senior School";
+    }
+
+    return false;
   }
 
   return /^Form\s+[1-4]$/i.test(gradeName) && level === "Secondary";
@@ -677,7 +791,7 @@ export function resolveOfficialComponentRule(
       id: `kjsea-2026-subject-${components[0].paperCode.split("/")[0]}`,
       verificationStatus: "VERIFIED",
       subjectCode: components[0].paperCode.split("/")[0],
-      officialSubjectName: context.subjectName,
+      officialSubjectName: context.subjectName === "Creative Arts" ? "Creative Arts & Sports" : context.subjectName,
       components,
       componentSelectionRequired: components.length > 1,
       source: KJSEA_2026_SOURCE,
@@ -699,6 +813,42 @@ export function resolveOfficialComponentRule(
   return null;
 }
 
+export function resolveApplicableAssessmentComponents(
+  context: AssessmentContext,
+  assessmentTypeId: string,
+  examStructure?: ExamStructure
+): readonly ApplicableAssessmentComponent[] {
+  const allowedStructures = resolveAllowedExamStructures(context, assessmentTypeId);
+  const effectiveStructure = examStructure ??
+    (allowedStructures.length === 1 ? allowedStructures[0] : "standard");
+  const rule = resolveOfficialComponentRule(
+    context,
+    assessmentTypeId,
+    effectiveStructure
+  );
+
+  if (
+    !rule ||
+    rule.verificationStatus !== "VERIFIED" ||
+    !allowedStructures.includes(effectiveStructure) ||
+    effectiveStructure === "standard"
+  ) {
+    return [];
+  }
+
+  const isCompleteKjseaProfile = effectiveStructure === "kjsea_style";
+  const blockedLanguageMcq = new Set(["901/1", "902/1"]);
+  return rule.components.map((component) => ({
+    component,
+    activationStatus: isCompleteKjseaProfile && !blockedLanguageMcq.has(component.paperCode) ? "ACTIVE" : "RESEARCH",
+    availabilityNote: isCompleteKjseaProfile && blockedLanguageMcq.has(component.paperCode)
+      ? "KNEC verifies this is a multiple-choice paper, but passage grouping and option count are not yet verified for official-format generation."
+      : isCompleteKjseaProfile
+      ? "Verified KJSEA practice profile: component structure, marks and duration are fixed."
+      : "Verified KCSE component identity and duration for school practice; marks, sections and question counts remain teacher-configured.",
+  }));
+}
+
 export function resolveAssessmentRules(
   context: AssessmentContext,
   assessmentTypeId = "",
@@ -707,8 +857,12 @@ export function resolveAssessmentRules(
   const ids =
     context.educationSystem === "CBC"
       ? context.gradeName === "Grade 9"
-        ? GRADE_NINE_ASSESSMENT_TYPE_IDS
-        : CBC_ASSESSMENT_TYPE_IDS
+        ? VERIFIED_KJSEA_COMPONENTS[context.subjectName]
+          ? GRADE_NINE_ASSESSMENT_TYPE_IDS
+          : CBC_ASSESSMENT_TYPE_IDS
+        : context.gradeName === "Grade 6" && KPSEA_PRACTICE_SUBJECTS.has(context.subjectName)
+          ? GRADE_SIX_KPSEA_ASSESSMENT_TYPE_IDS
+          : CBC_ASSESSMENT_TYPE_IDS
       : FORM_ASSESSMENT_TYPE_IDS;
   const allowedExamStructures = resolveAllowedExamStructures(
     context,

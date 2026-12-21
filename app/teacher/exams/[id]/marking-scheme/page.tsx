@@ -16,7 +16,7 @@ export default async function MarkingSchemePage({ params }: { params: Promise<{ 
   catch (error) {
     if (error instanceof ExamDocumentAccessError) {
       if (error.status !== 422) notFound();
-      return <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">This exam contains unsupported or invalid stored content and cannot be displayed safely.</div>;
+      return <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">{error.message}</div>;
     }
     console.error("Unexpected marking document display failure", {
       name: error instanceof Error ? error.name : "UnknownError",

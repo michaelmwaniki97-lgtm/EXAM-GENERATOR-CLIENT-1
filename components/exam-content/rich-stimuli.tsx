@@ -1,11 +1,16 @@
 import { graphLayout, arrowHead } from "@/lib/assessment/visual-layout";
 import { visualStimulus, type QuestionVisual } from "@/lib/assessment/question-visual";
+import { renderVisualSpec } from "@/lib/assessment/visual-spec";
 import type {
   DiagramPrimitive,
   DiagramStimulus,
   GraphStimulus,
   RichStimulus,
 } from "@/lib/assessment/rich-content";
+import { resourceRenderEntries, type ResourceRenderQuestion } from "./resource-rendering";
+import { resourceEntriesAtLocation, type ResourceRenderLocation } from "@/lib/assessment/resource-projection";
+import type { PrintableVisualImage } from "@/lib/exam-document/visual-assets";
+import { SourceVisualImage } from "./source-visual-image";
 
 function Graph({ stimulus }: { stimulus: GraphStimulus }) {
   return <Diagram stimulus={graphLayout(stimulus)} />;
@@ -30,18 +35,30 @@ function Diagram({ stimulus }: { stimulus: DiagramStimulus }) {
   </figure>;
 }
 
-export function RichStimuli({ stimuli: legacy = [], visual }: { stimuli?: RichStimulus[]; visual?: QuestionVisual | null }) {
-  const stimuli = visual ? [...legacy, visualStimulus(visual)] : legacy;
-  if (!stimuli.length) return null;
+function StimulusContent({ stimulus }: { stimulus: RichStimulus }) {
+  return <>
+    {stimulus.title && <h4 className="text-sm font-bold text-black">{stimulus.title}</h4>}
+    {stimulus.instructions && <p className="mt-1 text-xs text-black">{stimulus.instructions}</p>}
+    {(stimulus.type === "passage" || stimulus.type === "extract") && <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-black">{stimulus.content}</div>}
+    {stimulus.type === "table" && <div className="mt-2 overflow-x-auto"><table className="w-full border-collapse text-sm"><caption className="mb-2 text-left text-xs text-black">{stimulus.caption}</caption><thead><tr>{stimulus.columns.map((column, index) => <th key={index} scope="col" className="border border-black px-3 py-2 text-left">{column}</th>)}</tr></thead><tbody>{stimulus.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex} className="border border-black px-3 py-2">{cell}</td>)}</tr>)}</tbody></table></div>}
+    {stimulus.type === "dataset" && <div className="mt-2 overflow-x-auto"><table className="w-full border-collapse text-sm"><thead><tr><th className="border border-black px-3 py-2 text-left" scope="col">Label</th>{stimulus.series.map((series) => <th key={series.name} scope="col" className="border border-black px-3 py-2 text-left">{series.name} ({series.unit})</th>)}</tr></thead><tbody>{stimulus.labels.map((label, index) => <tr key={index}><th scope="row" className="border border-black px-3 py-2 text-left">{label}</th>{stimulus.series.map((series) => <td key={series.name} className="border border-black px-3 py-2 tabular-nums">{series.values[index]}</td>)}</tr>)}</tbody></table></div>}
+    {stimulus.type === "graph" && <Graph stimulus={stimulus} />}
+    {stimulus.type === "diagram" && <Diagram stimulus={stimulus} />}
+  </>;
+}
+
+export function RichStimuli({ question, stimuli, visual, location = "all", audience = "candidate", visualImages }: { question?: ResourceRenderQuestion; stimuli?: RichStimulus[]; visual?: QuestionVisual | null; location?: ResourceRenderLocation; audience?: "candidate" | "teacher"; visualImages?: Record<string,PrintableVisualImage> }) {
+  const entries = resourceEntriesAtLocation(resourceRenderEntries(question ?? { stimuli, visual }, audience), location);
+  if (!entries.length) return null;
   return <div className="mt-3 grid gap-3">
-    {stimuli.map((stimulus) => <div key={stimulus.id} className="border border-black bg-white p-3 text-black" role={stimulus.id === "question-visual" ? "img" : undefined} aria-label={stimulus.id === "question-visual" ? visual?.altText ?? "Question visual" : undefined}>
-      {stimulus.title && <h4 className="text-sm font-bold text-black">{stimulus.title}</h4>}
-      {stimulus.instructions && <p className="mt-1 text-xs text-black">{stimulus.instructions}</p>}
-      {(stimulus.type === "passage" || stimulus.type === "extract") && <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-black">{stimulus.content}</div>}
-      {stimulus.type === "table" && <div className="mt-2 overflow-x-auto"><table className="w-full border-collapse text-sm"><caption className="mb-2 text-left text-xs text-black">{stimulus.caption}</caption><thead><tr>{stimulus.columns.map((column, index) => <th key={index} scope="col" className="border border-black px-3 py-2 text-left">{column}</th>)}</tr></thead><tbody>{stimulus.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex} className="border border-black px-3 py-2">{cell}</td>)}</tr>)}</tbody></table></div>}
-      {stimulus.type === "dataset" && <div className="mt-2 overflow-x-auto"><table className="w-full border-collapse text-sm"><thead><tr><th className="border border-black px-3 py-2 text-left" scope="col">Label</th>{stimulus.series.map((series) => <th key={series.name} scope="col" className="border border-black px-3 py-2 text-left">{series.name} ({series.unit})</th>)}</tr></thead><tbody>{stimulus.labels.map((label, index) => <tr key={index}><th scope="row" className="border border-black px-3 py-2 text-left">{label}</th>{stimulus.series.map((series) => <td key={series.name} className="border border-black px-3 py-2 tabular-nums">{series.values[index]}</td>)}</tr>)}</tbody></table></div>}
-      {stimulus.type === "graph" && <Graph stimulus={stimulus} />}
-      {stimulus.type === "diagram" && <Diagram stimulus={stimulus} />}
+    {entries.map((entry) => <div key={`${entry.resourceId}:${entry.panelId ?? "resource"}`} data-resource-id={entry.resourceId} data-panel-id={entry.panelId} data-placement={entry.placement.kind} className="border border-black bg-white p-3 text-black">
+      {entry.displayLabel && <p className="text-xs font-semibold text-black">{entry.displayLabel}</p>}
+      {entry.payload.kind === "legacy_visual" && <StimulusContent stimulus={visualStimulus(entry.payload.visual)} />}
+      {entry.payload.kind === "rich_stimulus" && <StimulusContent stimulus={entry.payload.stimulus} />}
+      {entry.payload.kind === "structured_visual" && <StimulusContent stimulus={renderVisualSpec(entry.payload.spec, audience === "teacher" ? "marking" : "student")} />}
+      {(entry.payload.kind === "textbook_visual_evidence" || entry.payload.kind === "teacher_scan_visual_evidence") && (visualImages?.[entry.panelId?`${entry.resourceId}:${entry.panelId}`:entry.resourceId] ? <SourceVisualImage image={visualImages[entry.panelId?`${entry.resourceId}:${entry.panelId}`:entry.resourceId]} alt={entry.caption ?? (entry.payload.kind === "textbook_visual_evidence" ? entry.payload.evidence.caption ?? `Source visual from page ${entry.payload.evidence.page}` : `Reviewed scan crop ${entry.payload.evidence.name}`)}/> : <p className="text-sm">Source visual unavailable in this view. Reopen the source document before export.</p>)}
+      {entry.payload.kind === "future" && <p className="text-sm">{entry.role === "external_material" ? "External assessment material" : entry.role === "response_surface" ? "Response area" : "Assessment resource"}{entry.candidateActions?.length ? ` · ${entry.candidateActions.join(", ")}` : ""}</p>}
+      {entry.caption && entry.payload.kind !== "rich_stimulus" && <p className="mt-1 text-xs text-black">{entry.caption}</p>}
     </div>)}
   </div>;
 }

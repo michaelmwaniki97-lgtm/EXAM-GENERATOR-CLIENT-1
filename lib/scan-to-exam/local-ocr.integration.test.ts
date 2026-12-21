@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+import { closePostgresPool, withTrustedTransaction } from "../db/postgres-client.ts";
+import { ScanRepository } from "./repository.ts";
+import { snapshotScanEvidence } from "./evidence-compiler.ts";
+
+const OWNER_USER="00000000-0000-4000-8000-000000000006";
+const OTHER_USER="00000000-0000-4000-8000-000000000001";
+
+test("local OCR is owner scoped, unapproved until correction, and invalidates review without losing revisions",async context=>{
+  context.after(closePostgresPool);
+  const identities=await withTrustedTransaction(c=>c.query<{id:string;user_id:string}>("select id,user_id from public.teachers where user_id=any($1::uuid[])",[[OWNER_USER,OTHER_USER]]));
+  const ownerId=identities.rows.find(row=>row.user_id===OWNER_USER)?.id,otherId=identities.rows.find(row=>row.user_id===OTHER_USER)?.id;
+  assert.ok(ownerId&&otherId);
+  const owner=new ScanRepository(OWNER_USER,ownerId),other=new ScanRepository(OTHER_USER,otherId);
+  const sessionId=await owner.create("Local OCR fixture",true),pageId=randomUUID();
+  context.after(async()=>withTrustedTransaction(c=>c.query("delete from public.teacher_scan_sessions where id=$1",[sessionId])));
+  await owner.appendPage({sessionId,pageId,versionId:randomUUID(),key:`teacher-scans/${ownerId}/${sessionId}/pages/${pageId}/v1.png`,filename:"printed.png",mime:"image/png",size:1,sha:"a".repeat(64)});
+  const uploaded=await owner.currentPage(sessionId,pageId);
+  await assert.rejects(()=>other.saveLocalOcr(sessionId,pageId,uploaded.id,"Stolen",false),/unavailable/);
+  await owner.saveLocalOcr(sessionId,pageId,uploaded.id,"OCR candidate text",false);
+  let session=await owner.session(sessionId);
+  assert.equal(session.pages[0].extractionStatus,"machine_extracted");
+  assert.equal(session.pages[0].correctedText,"");
+  await assert.rejects(()=>owner.saveLocalOcr(sessionId,pageId,uploaded.id,"Stale",true),/changed/);
+  const extracted=await owner.currentPage(sessionId,pageId);
+  await assert.rejects(()=>owner.saveLocalOcr(sessionId,pageId,extracted.id,"Unconfirmed replacement",false),/Confirm replacement/);
+  await owner.clonePage(sessionId,pageId,{corrected_text:"Teacher checked OCR text",extraction_status:"corrected"});
+  const corrected=await owner.currentPage(sessionId,pageId);
+  await owner.approvePageText(sessionId,pageId,corrected.id);
+  session=await owner.session(sessionId);
+  await owner.review(sessionId,snapshotScanEvidence(session),"b".repeat(64));
+  assert.equal((await owner.session(sessionId)).status,"reviewed");
+  await owner.saveLocalOcr(sessionId,pageId,corrected.id,"Changed OCR text",true);
+  session=await owner.session(sessionId);
+  assert.equal(session.status,"draft");assert.equal(session.reviewedRevision,null);
+  assert.equal(session.pages[0].extractionStatus,"machine_extracted");
+  const revisions=await withTrustedTransaction(c=>c.query<{revision:number}>("select revision from public.teacher_scan_evidence_revisions where session_id=$1",[sessionId]));
+  assert.deepEqual(revisions.rows.map(row=>row.revision),[1]);
+});

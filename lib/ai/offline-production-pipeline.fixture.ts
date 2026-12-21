@@ -39,6 +39,7 @@ function rows() {
       slotId,
       topic: `Topic ${index + 1}`,
       options: [],
+      selectedVisualId: null,
       text,
       visual: index === 0 ? visual : null,
       ...(index === 5

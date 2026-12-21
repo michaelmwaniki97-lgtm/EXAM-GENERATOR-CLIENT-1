@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { Pool } from "pg";
 
@@ -64,6 +65,12 @@ test("cutover freeze preserves login/RLS/sign-out while blocking rollback-breaki
       school: "Rollback Window School",
       phone: "+254700000009",
     });
+
+    if (process.env.CLIENT1_AUTH_CUTOVER_REHEARSAL === "1") {
+      const { stripSupportedPsqlMetaCommands } = await import("../../scripts/migrate-local-postgres.mjs");
+      const script = new URL("../../infra/self-hosted/auth-cutover/40-better-auth-identity-cutover.sql", import.meta.url);
+      await pool.query(stripSupportedPsqlMetaCommands(readFileSync(script, "utf8"), script.pathname));
+    }
 
     process.env.AUTH_MUTATION_MODE = "cutover-freeze";
     process.env.AUTH_CUTOVER_STATE = "rollback-window";

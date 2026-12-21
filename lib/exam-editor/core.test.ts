@@ -43,6 +43,15 @@ test("content edits preserve every structural field, allocation mark, and metada
   assert.deepEqual({ ...next.exam.sections[0].questions[0], text: before.exam.sections[0].questions[0].text, options: before.exam.sections[0].questions[0].options }, before.exam.sections[0].questions[0]);
   assert.equal(next.marking.entries[0].allocations![0].marks, 1); assert.equal(next.exam.meta.preserved, "yes");
 });
+test("ordinary text edits preserve canonical resources and resource references exactly", () => {
+  const value = stored(); const question = value.exam.sections[0].questions[0];
+  question.resources = [{ id: "resource-a", kind: "table", role: "stimulus", order: 1, scope: "question", displayLabel: "Data", caption: "Values", payload: { kind: "rich_stimulus", stimulus: { type: "table", id: "table-a", columns: ["A"], rows: [["1"]] } }, panels: [{ id: "panel-a", payload: { kind: "future", grammar: "technical", data: {} } }], placement: { kind: "after_stem" } }];
+  question.resourceReferences = [{ resourceId: "resource-a", panelId: "panel-a" }];
+  question.markingResourceReferences = [{ resourceId: "resource-a" }];
+  const before = structuredClone(question); const editable = inputs(value); editable[0].questionText = "Which method separates insoluble chalk from water?"; editable[0].answer = "Filtration separates insoluble chalk."; editable[0].allocationLabels[0] = "Identifies filtration for chalk";
+  const next = applyEditableChanges(value.exam, value.marking, editable).exam.sections[0].questions[0];
+  assert.deepEqual(next.resources, before.resources); assert.deepEqual(next.resourceReferences, before.resourceReferences); assert.deepEqual(next.markingResourceReferences, before.markingResourceReferences);
+});
 test("empty content, forged slots, and malformed MCQ options are rejected", () => {
   const value = stored(); const empty = inputs(); empty[0].questionText = " "; assert.throws(() => applyEditableChanges(value.exam, value.marking, empty), /cannot be empty/);
   const forged = inputs(); forged[0].slotId = "forged"; assert.throws(() => applyEditableChanges(value.exam, value.marking, forged), /does not match/);
@@ -53,6 +62,13 @@ test("one-slot replacement leaves all other questions and marking entries unchan
   const entry = structuredClone(value.marking.entries[0]); entry.answer = "Filtration."; entry.allocations![0].label = "Selects filtration for insoluble chalk";
   const next = replaceOneSlot(value.exam, value.marking, "slot-01", replacement, entry);
   assert.deepEqual(next.exam.sections[0].questions[1], value.exam.sections[0].questions[1]); assert.deepEqual(next.marking.entries[1], value.marking.entries[1]);
+});
+test("replacement does not retain stale canonical resources from the prior question", () => {
+  const value = stored(); value.exam.sections[0].questions[0].resources = [{ id: "old-resource", kind: "table", role: "stimulus", order: 1, scope: "question", payload: { kind: "rich_stimulus", stimulus: { type: "table", id: "old-table", columns: ["A"], rows: [["1"]] } }, placement: { kind: "after_stem" } }];
+  const replacement = structuredClone(value.exam.sections[0].questions[0]); delete replacement.resources; replacement.text = "Which method separates chalk from water?";
+  const entry = structuredClone(value.marking.entries[0]); entry.answer = "Filtration."; entry.allocations![0].label = "Selects filtration for chalk";
+  const next = replaceOneSlot(value.exam, value.marking, "slot-01", replacement, entry);
+  assert.equal(next.exam.sections[0].questions[0].resources, undefined);
 });
 test("material duplication is rejected deterministically", () => { assert.equal(materiallyDuplicates("Explain why separating harmful impurities from water protects health", ["Explain why separating harmful impurities from water protects health"]), true); });
 test("regeneration uses at most one corrective retry and reuses full Phase 6 validation", async () => {
@@ -269,6 +285,14 @@ test("regenerating a rich question changes only its owned question, stimulus and
 test("stored-content boundary accepts legacy and valid rich exams", () => {
   const legacy = stored(); assert.equal(storedContentForDisplayOrThrow(legacy.exam, legacy.marking).exam.sections.length, 1);
   const rich = richStored(); assert.equal(storedContentForDisplayOrThrow(rich.exam, rich.marking).exam.sections[0].questions[0].stimuli?.[0].type, "passage");
+});
+test("stored content and replacement reject malformed canonical resource relationships", () => {
+  const value = stored(); const question = value.exam.sections[0].questions[0];
+  question.resources = [{ id: "figure-a", kind: "diagram", role: "stimulus", order: 1, scope: "question", payload: { kind: "future", grammar: "biology", data: {} }, placement: { kind: "after_stem" } }];
+  question.resourceReferences = [{ resourceId: "missing-figure" }];
+  assert.throws(() => storedContentForDisplayOrThrow(value.exam, value.marking), new RegExp(INVALID_STORED_CONTENT_MESSAGE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  const replacement = structuredClone(question); replacement.resourceReferences = [{ resourceId: "missing-figure" }]; const entry = structuredClone(value.marking.entries[0]);
+  assert.throws(() => replaceOneSlot(stored().exam, stored().marking, "slot-01", replacement, entry), /resources are invalid|unavailable resource/);
 });
 
 test("malformed stored stimulus types, graphs and diagrams fail with a controlled message", () => {

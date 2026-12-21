@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   getSchoolAssessmentType,
   resolveAssessmentRules,
+  resolveTeacherDefinedCbcComponents,
   type AssessmentContext,
   type ExamStructure,
   type SchoolAssessmentTypeId,
@@ -29,6 +30,7 @@ type InputOptions = {
   assessmentTypeId?: SchoolAssessmentTypeId;
   examStructure?: ExamStructure;
   componentCode?: string;
+  teacherDefinedComponentId?: string;
   totalMarks?: number;
   durationMinutes?: number;
   difficulty?: "easy" | "medium" | "hard";
@@ -93,11 +95,20 @@ function blueprintInput(options: InputOptions = {}): BlueprintInput {
   );
   const assessmentType = getSchoolAssessmentType(assessmentTypeId)!;
   const componentRule = rules.officialComponentRule;
-  const component = options.componentCode
+  const officialComponent = options.componentCode
     ? componentRule?.components.find(
         (candidate) => candidate.paperCode === options.componentCode
       ) ?? null
     : null;
+  const teacherDefinedComponents = resolveTeacherDefinedCbcComponents(
+    context,
+    assessmentTypeId
+  );
+  const component = options.teacherDefinedComponentId
+    ? teacherDefinedComponents.find(
+        (candidate) => candidate.id === options.teacherDefinedComponentId
+      ) ?? null
+    : officialComponent;
 
   const totalMarks = options.totalMarks ?? 30;
   const durationMinutes = options.durationMinutes ?? 45;
@@ -124,9 +135,12 @@ function blueprintInput(options: InputOptions = {}): BlueprintInput {
     allowedExamStructures: rules.allowedExamStructures,
     component,
     allowedComponentIds:
-      componentRule?.verificationStatus === "VERIFIED"
-        ? componentRule.components.map((candidate) => candidate.id)
-        : [],
+      [
+        ...(componentRule?.verificationStatus === "VERIFIED"
+          ? componentRule.components.map((candidate) => candidate.id)
+          : []),
+        ...teacherDefinedComponents.map((candidate) => candidate.id),
+      ],
     assessmentProfile,
     totalMarks,
     durationMinutes,
@@ -267,20 +281,122 @@ test("KJSEA Mathematics 903 profile is the exact structural authority", () => {
   assert.ok(blueprint.sections.every((section) => section.markAuthority === "OFFICIAL_EXACT"));
   assert.ok(blueprint.questionSlots.slice(0, 20).every((slot) => slot.questionFamily === "objective" && slot.targetMarks === 1));
   assert.equal(blueprint.assessmentProfile.profileId, "kjsea-903");
+  assert.equal(blueprint.profileVersion, "2026.1");
+  assert.ok(blueprint.questionSlots.every((slot) => slot.componentId === blueprint.component?.id && slot.selectionRule.kind === "ALL_COMPULSORY"));
+  assert.ok(blueprint.questionSlots.slice(0, 20).every((slot) => slot.markingRequirement.model === "mcq_key"));
   assert.throws(
     () => buildExamBlueprint({ ...input, totalMarks: 99 }),
     (error) => error instanceof BlueprintBuildError && error.issues.some((item) => item.code === "OFFICIAL_TOTAL_MISMATCH")
   );
 });
 
-test("KJSEA English comprehension slots permit passages and composition slots require rubrics", () => {
+test("verified Agriculture, IRE, HRE and Pre-Technical written papers compile distinct KJSEA blueprints", () => {
+  for (const [subjectName, subjectId, code, totalMarks, durationMinutes, mcqCount, writtenMarks] of [
+    ["Agriculture", "agriculture", "906/1", 70, 100, 30, 40],
+    ["Islamic Religious Education", "ire", "909", 100, 90, 20, 80],
+    ["Hindu Religious Education", "hre", "910", 100, 90, 20, 80],
+    ["Creative Arts", "creative-arts", "911/2", 100, 100, 40, 60],
+    ["Pre-Technical Studies", "pre-technical", "912/1", 80, 100, 30, 50],
+  ] as const) {
+    const blueprint = buildExamBlueprint(blueprintInput({
+      educationSystem: "CBC", educationLevel: "Junior School", gradeId: "grade-9", gradeName: "Grade 9",
+      subjectId, subjectName, assessmentTypeId: "kjsea_practice", examStructure: "kjsea_style",
+      componentCode: code, totalMarks, durationMinutes,
+      curriculum: curriculumNodes({ gradeId: "grade-9", subjectId, count: 5, parentCount: 2 }),
+    }));
+    assert.equal(blueprint.totalMarks, totalMarks);
+    assert.deepEqual(blueprint.sections.map(section => section.targetMarks), [mcqCount, writtenMarks]);
+    assert.equal(blueprint.sections[0].slotIds.length, mcqCount);
+    assert.ok(blueprint.questionSlots.filter(slot => slot.sectionId === "section-a").every(slot => slot.questionFamily === "objective" && slot.markingRequirement?.model === "mcq_key"));
+    assert.ok(blueprint.questionSlots.filter(slot => slot.sectionId === "section-b").every(slot => slot.questionFamily !== "objective"));
+  }
+});
+
+test("KJSEA English Paper 1 compiles only MCQ slots with passage capability and composition slots require rubrics", () => {
   const common = { educationSystem: "CBC" as const, educationLevel: "Junior School", gradeId: "grade-9", gradeName: "Grade 9", subjectId: "english", subjectName: "English", assessmentTypeId: "kjsea_practice" as const, examStructure: "kjsea_style" as const, curriculum: curriculumNodes({ gradeId: "grade-9", subjectId: "english", count: 5 }) };
   const paper1 = buildExamBlueprint(blueprintInput({ ...common, componentCode: "901/1", totalMarks: 50, durationMinutes: 100 }));
-  const comprehension = paper1.questionSlots.filter((slot) => slot.questionFamily === "comprehension");
-  assert.ok(comprehension.length > 0); assert.ok(comprehension.every((slot) => slot.allowedStimulusTypes.includes("passage")));
+  const reading = paper1.questionSlots.filter((slot) => slot.sectionId === "reading");
+  assert.ok(reading.length > 0); assert.ok(reading.every((slot) => slot.allowedStimulusTypes.includes("passage")));
+  assert.ok(paper1.questionSlots.every((slot) => slot.questionFamily === "objective" && slot.markingRequirement.model === "mcq_key" && slot.response.media === "omr"));
   const paper2 = buildExamBlueprint(blueprintInput({ ...common, componentCode: "901/2", totalMarks: 50, durationMinutes: 105 }));
   const composition = paper2.questionSlots.find((slot) => slot.questionFamily === "creative_composition");
   assert.deepEqual(composition?.allowedMarkingModels, ["composition_rubric"]);
+});
+
+test("KJSEA Kiswahili Paper 1 compiles only objective slots without an invented item count", () => {
+  const paper = buildExamBlueprint(blueprintInput({ educationSystem: "CBC", educationLevel: "Junior School", gradeId: "grade-9", gradeName: "Grade 9", subjectId: "kiswahili", subjectName: "Kiswahili", assessmentTypeId: "kjsea_practice", examStructure: "kjsea_style", componentCode: "902/1", totalMarks: 50, durationMinutes: 100, curriculum: curriculumNodes({ gradeId: "grade-9", subjectId: "kiswahili", count: 5 }) }));
+  assert.equal(paper.totalMarks, 50);
+  assert.ok(paper.questionSlots.length > 0);
+  assert.ok(paper.questionSlots.every(slot => slot.questionFamily === "objective" && slot.response.media === "omr" && slot.markingRequirement.model === "mcq_key"));
+  assert.ok(paper.questionSlots.filter(slot => slot.sectionId === "ufahamu").every(slot => slot.allowedStimulusTypes.includes("passage")));
+  assert.ok(paper.assessmentProfile.sections.every(section => section.questionCount === null));
+});
+
+test("verified KJSEA scope freezes selected source grades in the blueprint", () => {
+  const input = blueprintInput({ educationSystem: "CBC", educationLevel: "Junior School", gradeId: "grade-9", gradeName: "Grade 9", subjectId: "mathematics", subjectName: "Mathematics", assessmentTypeId: "kjsea_practice", examStructure: "kjsea_style", componentCode: "903", totalMarks: 100, durationMinutes: 120, curriculum: [
+    ...curriculumNodes({ gradeId: "grade-7", subjectId: "mathematics", count: 1 }),
+    ...curriculumNodes({ gradeId: "grade-9", subjectId: "mathematics", count: 1 }).map(node => ({ ...node, curriculumId: `current-${node.curriculumId}`, parentId: `current-${node.parentId}` })),
+  ] });
+  input.curriculumCoverage = { id: "knec-kjsea-g7-g9", version: "2025.1", status: "VERIFIED", effectiveYear: 2025, allowedSourceGradeNames: ["Grade 7", "Grade 8", "Grade 9"], emphasisGradeNames: [], sourceUrl: "https://www.knec.ac.ke/wp-content/uploads/2026/02/KPSEA-KJSEA-USER-GUIDE-1.pdf", sourceDate: "2025", note: "test", allowedSourceGradeIds: ["grade-7", "grade-8", "grade-9"] };
+  const blueprint = buildExamBlueprint(input);
+  assert.deepEqual(blueprint.curriculumScope.coveragePolicy?.selectedSourceGradeIds, ["grade-7", "grade-9"]);
+  assert.deepEqual(blueprint.curriculumScope.sourceGradeByCurriculumId, Object.fromEntries(input.curriculum.map(node => [node.curriculumId, node.gradeId])));
+  assert.equal(blueprint.curriculumScope.coveragePolicy?.version, "2025.1");
+  assert.throws(() => buildExamBlueprint({ ...input, curriculum: [...input.curriculum, { ...input.curriculum[0], curriculumId: "future", gradeId: "grade-10" }] }), /another Grade\/Form/);
+});
+
+test("source-specified nonuniform item marks survive blueprint planning and reject inconsistent totals", () => {
+  const input = blueprintInput({ educationSystem: "CBC", educationLevel: "Junior School", gradeId: "grade-9", gradeName: "Grade 9", subjectId: "mathematics", subjectName: "Mathematics", assessmentTypeId: "cat", totalMarks: 10, durationMinutes: 20, curriculum: curriculumNodes({ gradeId: "grade-9", subjectId: "mathematics", count: 2 }) });
+  input.assessmentProfile = { ...input.assessmentProfile, paper: { ...input.assessmentProfile.paper, totalMarks: 10 }, sections: [{ id: "teacher-specified", title: "Teacher-specified written checks", marks: 10, questionCount: { exact: 3 }, itemMarks: [2, 3, 5], allowedQuestionFamilies: ["short_response", "structured_calculation"], compulsory: true, instructions: ["Answer all questions."], order: 1 }] };
+  const blueprint = buildExamBlueprint(input);
+  assert.deepEqual(blueprint.questionSlots.map(slot => slot.targetMarks), [2, 3, 5]);
+  assert.equal(blueprint.validation.isValid, true);
+  const bad = { ...input, assessmentProfile: { ...input.assessmentProfile, sections: [{ ...input.assessmentProfile.sections[0], itemMarks: [2, 4, 5] }] } };
+  assert.throws(() => buildExamBlueprint(bad), /Exact item marks/);
+});
+
+test("synthetic choice section offers all questions while retaining attainable total and instructions", () => {
+  const input = blueprintInput({ educationSystem: "CBC", educationLevel: "Junior School", gradeId: "grade-9", gradeName: "Grade 9", subjectId: "mathematics", subjectName: "Mathematics", assessmentTypeId: "kjsea_practice", examStructure: "kjsea_style", componentCode: "903", totalMarks: 100, durationMinutes: 120, curriculum: curriculumNodes({ gradeId: "grade-9", subjectId: "mathematics", count: 3 }) });
+  input.assessmentProfile = { ...input.assessmentProfile, sections: input.assessmentProfile.sections.map(section => section.id === "section-b" ? { ...section, questionCount: { exact: 8 }, selectionRule: { kind: "ANSWER_N_OF_M" as const, answerCount: 5, candidateCount: 8 } } : section) };
+  const blueprint = buildExamBlueprint(input);
+  const optional = blueprint.sections.find(section => section.id === "section-b")!;
+  assert.equal(optional.targetMarks, 80);
+  assert.equal(optional.printedMarks, 128);
+  assert.equal(blueprint.printedMarks, 148);
+  assert.equal(blueprint.totalMarks, 100);
+  assert.equal(blueprint.questionSlots.filter(slot => slot.sectionId === "section-b").length, 8);
+  assert.match(optional.instructions.join(" "), /Answer any 5/);
+  assert.equal(blueprint.validation.isValid, true);
+  assert.throws(() => buildExamBlueprint({ ...input, assessmentProfile: { ...input.assessmentProfile, sections: input.assessmentProfile.sections.map(section => section.id === "section-b" ? { ...section, marks: 81 } : section) } }), BlueprintBuildError);
+});
+
+test("school structured question trees retain subpart choice and printed marks in the canonical blueprint", () => {
+  const input = blueprintInput({ totalMarks: 20, durationMinutes: 45, assessmentTypeId: "custom", educationLevel: "Junior School", gradeId: "grade-8", gradeName: "Grade 8" });
+  const itemParts = Array.from({ length: 4 }, (_, index) => [
+    { id: `q${index+1}-a`, label: "a", order: 1, marks: 2 },
+    { id: `q${index+1}-b`, label: "b", order: 2, marks: 3, selectionRule: { kind: "ANSWER_ANY_N" as const, answerCount: 1 }, children: [
+      { id: `q${index+1}-b-i`, label: "i", order: 1, marks: 3 },
+      { id: `q${index+1}-b-ii`, label: "ii", order: 2, marks: 3 },
+    ] },
+  ]);
+  input.assessmentProfile = { ...input.assessmentProfile, sections: [{ id: "structured", title: "Structured questions", marks: 20, questionCount: { exact: 4 }, allowedQuestionFamilies: ["structured_response"], compulsory: true, instructions: [], order: 1, itemParts }] };
+  const blueprint = buildExamBlueprint(input);
+  assert.deepEqual(blueprint.questionSlots.map(slot => [slot.targetMarks, slot.printedMarks]), [[5,8],[5,8],[5,8],[5,8]]);
+  assert.deepEqual([blueprint.totalMarks, blueprint.printedMarks, blueprint.sections[0].printedMarks], [20,32,32]);
+  assert.equal(blueprint.validation.isValid, true);
+});
+
+test("synthetic required question plus optional offers keeps all printed slots and the required ID", () => {
+  const input = blueprintInput({ educationSystem: "CBC", educationLevel: "Junior School", gradeId: "grade-9", gradeName: "Grade 9", subjectId: "mathematics", subjectName: "Mathematics", assessmentTypeId: "kjsea_practice", examStructure: "kjsea_style", componentCode: "903", totalMarks: 100, durationMinutes: 120, curriculum: curriculumNodes({ gradeId: "grade-9", subjectId: "mathematics", count: 3 }) });
+  input.assessmentProfile = { ...input.assessmentProfile, sections: input.assessmentProfile.sections.map(section => section.id === "section-b" ? { ...section, questionCount: { exact: 5 }, selectionRule: { kind: "ANSWER_SPECIFIC_PLUS_N_OF_M" as const, requiredNodeIds: ["slot-02-01"], answerCount: 3, candidateCount: 4 } } : section) };
+  const blueprint = buildExamBlueprint(input);
+  const optional = blueprint.sections.find(section => section.id === "section-b")!;
+  assert.equal(optional.targetMarks, 80);
+  assert.equal(optional.printedMarks, 100);
+  assert.equal(blueprint.printedMarks, 120);
+  assert.equal(blueprint.questionSlots.filter(slot => slot.sectionId === "section-b").length, 5);
+  assert.match(optional.instructions.join(" "), /Answer Question 21, then answer any 3 of: Question 22/);
+  assert.doesNotMatch(optional.instructions.join(" "), /Answer all questions in this section/);
 });
 
 test("KJSEA Mathematics data families and Integrated Science practical slots carry only canonical rich capabilities", () => {
@@ -675,4 +791,36 @@ test("canonical rebuilding ignores fake blueprint JSON and rejects hostile confi
       }),
     /education system/
   );
+});
+
+test("teacher-defined CBC written components compile through the canonical blueprint", () => {
+  const componentId = "teacher-cbc-junior_school-integrated-science-written";
+  const input = blueprintInput({
+    educationSystem: "CBC", educationLevel: "Junior School", gradeId: "grade-8", gradeName: "Grade 8",
+    subjectId: "integrated-science", subjectName: "Integrated Science", assessmentTypeId: "cat",
+    examStructure: "standard", teacherDefinedComponentId: componentId, totalMarks: 35, durationMinutes: 55,
+    difficulty: "hard", curriculum: curriculumNodes({ gradeId: "grade-8", subjectId: "integrated-science", outcomesAvailable: true }),
+  });
+  const blueprint = buildExamBlueprint(input);
+  assert.deepEqual(blueprint.component, { id: componentId, source: "teacher_defined", category: "WRITTEN", paperCode: null, displayName: "Teacher-defined written assessment", componentType: "WRITTEN", verifiedDurationMinutes: null, verificationStatus: "TEACHER_DEFINED", sourceRef: null, evidenceStatus: "APPLICATION_HEURISTIC" });
+  assert.equal(blueprint.assessmentProfile.profileId, `teacher-cbc-${componentId}`);
+  assert.equal(blueprint.assessmentProfile.component?.source, "teacher_defined");
+  assert.equal(blueprint.assessmentProfile.component?.category, "WRITTEN");
+  assert.equal(blueprint.totalMarks, 35);
+  assert.equal(blueprint.durationMinutes, 55);
+  assert.ok(blueprint.questionSlots.every((slot) => slot.componentId === componentId));
+});
+
+test("teacher-defined CBC blueprint inputs reject forged and unsupported categories", () => {
+  const input = blueprintInput({
+    educationSystem: "CBC", educationLevel: "Junior School", gradeId: "grade-8", gradeName: "Grade 8",
+    subjectId: "integrated-science", subjectName: "Integrated Science", assessmentTypeId: "cat",
+    teacherDefinedComponentId: "teacher-cbc-junior_school-integrated-science-written",
+  });
+  assert.throws(() => buildExamBlueprint({ ...input, component: { ...input.component!, id: "teacher-cbc-forged" } }), BlueprintBuildError);
+  assert.throws(() => blueprintInput({
+    educationSystem: "CBC", educationLevel: "Junior School", gradeId: "grade-8", gradeName: "Grade 8",
+    subjectId: "integrated-science", subjectName: "Integrated Science", assessmentTypeId: "cat",
+    teacherDefinedComponentId: "teacher-cbc-junior_school-integrated-science-practical",
+  }), /written assessments are supported/);
 });

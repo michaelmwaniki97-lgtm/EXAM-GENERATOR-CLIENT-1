@@ -1,0 +1,15 @@
+system,grade,subject,component,local_reference,answer_format_checked,offline_pdf_checked,full_wizard_to_pdf_checked,notes
+CBC school,Grade 8,Integrated Science,School-based written assessment,Grade-8/Integrated-Science/2026/question-paper.pdf,yes,no,no,One and two line subresponses beside source figures inspected
+CBC school,Grade 8,Mathematics,CAT,none for this exact component,school working default,yes,no,Offline production fixture student and marking PDFs visually inspected
+KPSEA-style trial,Grade 6,Mathematics,Multiple choice trial,Grade-6-KPSEA/Mathematics/2026/question-paper.pdf,yes,no,no,School trial only; no official answer sheet inferred
+KPSEA-style trial,Grade 6,English,Multiple choice trial,Grade-6-KPSEA/English/2026/question-paper.pdf,yes,no,no,School trial only; no official answer sheet inferred
+KJSEA-style school,Grade 9,Mathematics,Section A objective and Section B structured,Grade-9-KJSEA/Mathematics/2026/question-paper.pdf,yes,no,no,School prediction paper; open structured working blocks
+KJSEA-style school,Grade 9,English,Paper 1 objective comprehension,Grade-9-KJSEA/English/2026/question-paper.pdf,yes,no,no,School paper; does not establish Paper 2 layout
+KCSE-style,Form 4,Mathematics,121/1,2024-KCSE-MATHS-P1-TEACHER_CO_KE.pdf,yes,yes,no,Unruled calculation blocks; synthetic comparison PDF
+KCSE-style,Form 4,Mathematics,121/2,2024-KCSE-MATHS-P2-TEACHER_CO_KE.pdf,yes,yes,no,Dense graph grid; synthetic comparison PDF
+KCSE-style,Form 4,Biology,231/2,2024-KCSE-BIOLOGY-P2-TEACHER_CO_KE.pdf,yes,no,no,Short ruled written responses
+KCSE-style,Form 4,Physics,232/2,2024-KCSE-PHYSICS-P2-TEACHER_CO_KE.pdf,yes,no,no,Blank sketch response adjacent to figure
+KCSE-style,Form 4,English,101/3,2022-KCSE-English-Paper-3-Teacher_co_ke.pdf,yes,yes,no,Multi-page ruled 20 mark essay; synthetic comparison PDF
+KCSE-style,Form 4,Geography,312/2,2024-KCSE-GEOGRAPHY-P2-TEACHER_CO_KE.pdf,incomplete,no,no,Local five-page copy omits printed answer pages referenced by instructions
+CBC teacher-customized,Grade 10,Multiple,Written,none for exact configuration,no,no,no,Requested end-to-end fixture outstanding
+CBC teacher-customized,Grade 11,Multiple,Written,none for exact configuration,no,no,no,Requested end-to-end fixture outstanding

@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "educationSystem": "CBC",
+  "grade": "Grade 10",
+  "subject": "Business Studies",
+  "verificationStatus": "hierarchy_verified_not_imported",
+  "applicationStatus": "provisional_seed_preserved",
+  "outcomeStatus": "source_required",
+  "source": {
+    "authority": "Kenya Institute of Curriculum Development",
+    "title": "Business Studies Grade 10 - July 2025.pdf",
+    "version": "July 2025",
+    "officialLandingPage": "https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-ten/",
+    "officialDocument": "https://drive.google.com/file/d/1IWWelD1Cfk2TaqhWg8pA1adt1ieKLx7L/preview"
+  },
+  "strands": [
+    {
+      "order": 1,
+      "code": "1.0",
+      "name": "Business and Money Management",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "1.1",
+          "name": "Money"
+        },
+        {
+          "order": 2,
+          "code": "1.2",
+          "name": "Business Goals"
+        },
+        {
+          "order": 3,
+          "code": "1.3",
+          "name": "Budgeting in Business"
+        },
+        {
+          "order": 4,
+          "code": "1.4",
+          "name": "Banking"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "code": "2.0",
+      "name": "Business and Its Environment",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "2.1",
+          "name": "Business Activities"
+        },
+        {
+          "order": 2,
+          "code": "2.2",
+          "name": "Types of Business Ownership"
+        },
+        {
+          "order": 3,
+          "code": "2.3",
+          "name": "Social Responsibility of Business"
+        },
+        {
+          "order": 4,
+          "code": "2.4",
+          "name": "Entrepreneurship"
+        },
+        {
+          "order": 5,
+          "code": "2.5",
+          "name": "Production"
+        },
+        {
+          "order": 6,
+          "code": "2.6",
+          "name": "Consumer Satisfaction"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "code": "3.0",
+      "name": "Government and Global Influence",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "3.1",
+          "name": "Public Finance in Business"
+        },
+        {
+          "order": 2,
+          "code": "3.2",
+          "name": "International Trade"
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "code": "4.0",
+      "name": "Financial Records in Business",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "4.1",
+          "name": "Business Transactions"
+        },
+        {
+          "order": 2,
+          "code": "4.2",
+          "name": "Effects of Business Transactions"
+        },
+        {
+          "order": 3,
+          "code": "4.3",
+          "name": "Source Documents and Journals"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,260 @@
+
+> exam-generator@0.1.0 test:postgres-integration
+> node --env-file=.env.local scripts/run-postgres-integration-tests.mjs
+
+PASS lib\admin-reporting\postgres-admin-reporting.integration.test.ts
+PASS lib\ai\generation-checkpoint.integration.test.ts
+PASS lib\ai\paper-only-postgres.integration.test.ts
+PASS lib\app-settings-read\postgres-app-settings-read.integration.test.ts
+PASS lib\app-settings-write\postgres-app-settings-write.integration.test.ts
+PASS lib\assessment\sba-postgres.integration.test.ts
+FAIL lib\better-auth\application-bridge.integration.test.ts
+(node:38316) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/better-auth/application-bridge.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ Better Auth application provisioning preserves UUID/profile metadata before and after identity cutover (388.2903ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 820.1727
+
+✖ failing tests:
+
+test at lib\better-auth\application-bridge.integration.test.ts:10:1
+✖ Better Auth application provisioning preserves UUID/profile metadata before and after identity cutover (388.2903ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'd28d2325-2986-4485-8f89-01c0388b3267'
+  
+      at TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/better-auth/application-bridge.integration.test.ts:59:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'd28d2325-2986-4485-8f89-01c0388b3267',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+FAIL lib\better-auth\auth-import.integration.test.ts
+(node:23112) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/better-auth/auth-import.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+2026-10-25T19:14:57.439Z WARN [Better Auth]: User not found
+✖ Supabase bcrypt import preserves UUID, authenticates, upgrades to scrypt, and is rerunnable (737.9376ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3590.0182
+
+✖ failing tests:
+
+test at lib\better-auth\auth-import.integration.test.ts:16:1
+✖ Supabase bcrypt import preserves UUID, authenticates, upgrades to scrypt, and is rerunnable (737.9376ms)
+  [Error [APIError]: Invalid email or password] { status: 'UNAUTHORIZED', body: { message: 'Invalid email or password', code: 'INVALID_EMAIL_OR_PASSWORD' }, headers: {}, statusCode: 401 }
+PASS lib\better-auth\credential-runtime.integration.test.ts
+PASS lib\better-auth\password-recovery-runtime.integration.test.ts
+PASS lib\better-auth\postgres-foundation.integration.test.ts
+PASS lib\catalog-write\postgres-catalog-write.integration.test.ts
+PASS lib\catalog\postgres-catalog.integration.test.ts
+PASS lib\curriculum-read\postgres-curriculum.integration.test.ts
+PASS lib\curriculum-write\postgres-curriculum-write.integration.test.ts
+PASS lib\db\postgres-rpc.integration.test.ts
+PASS lib\exam-read\postgres-exam-document.integration.test.ts
+PASS lib\exam-read\postgres-exam-read.integration.test.ts
+PASS lib\grounding\section-drafts.integration.test.ts
+PASS lib\identity-read\postgres-identity-read.integration.test.ts
+PASS lib\payment-attempt-read\postgres-payment-attempt-read.integration.test.ts
+PASS lib\payment-entitlement\postgres-payment-entitlement.integration.test.ts
+PASS lib\payment-reporting\postgres-payment-reporting.integration.test.ts
+PASS lib\payment-state-write\postgres-payment-state-write.integration.test.ts
+PASS lib\question-bank\postgres-question-bank-v1-lifecycle.integration.test.ts
+PASS lib\question-bank\postgres-question-bank.integration.test.ts
+PASS lib\scan-to-exam\archive.integration.test.ts
+PASS lib\scan-to-exam\collection.integration.test.ts
+PASS lib\scan-to-exam\grounding-persistence.integration.test.ts
+PASS lib\scan-to-exam\local-ocr.integration.test.ts
+PASS lib\scan-to-exam\repository.integration.test.ts
+PASS lib\teacher-notes\notes-schema.integration.test.ts
+PASS lib\teacher-profile-write\postgres-teacher-profile-write.integration.test.ts
+PASS lib\textbook-read\postgres-textbook-read.integration.test.ts
+PASS lib\textbook-workflow\postgres-textbook-workflow.integration.test.ts
+PASS lib\textbooks\visual-evidence-postgres.integration.test.ts
+FAIL lib\better-auth\finalization.integration.test.ts
+(node:29464) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/better-auth/finalization.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ accepted Better Auth state provisions canonical identity, keeps app-owned mutations gated, and rejects Supabase rollback (2976.9495ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3480.6501
+
+✖ failing tests:
+
+test at lib\better-auth\finalization.integration.test.ts:18:1
+✖ accepted Better Auth state provisions canonical identity, keeps app-owned mutations gated, and rejects Supabase rollback (2976.9495ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/better-auth/finalization.integration.test.ts:98:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+FAIL lib\better-auth\identity-cutover.integration.test.ts
+(node:29980) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/better-auth/identity-cutover.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ manual identity cutover anchors application FKs to Better Auth and preserves authenticated RLS (278.0777ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 712.4518
+
+✖ failing tests:
+
+test at lib\better-auth\identity-cutover.integration.test.ts:10:1
+✖ manual identity cutover anchors application FKs to Better Auth and preserves authenticated RLS (278.0777ms)
+  Error [DatabaseRpcError]: insert or update on table "teachers" violates foreign key constraint "teachers_user_id_fkey"
+      at transaction (file:///C:/Users/USER/Documents/exam-generator-client1/lib/db/postgres-client.ts:69:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async provisionBetterAuthApplicationIdentity (file:///C:/Users/USER/Documents/exam-generator-client1/lib/better-auth/application-bridge.ts:138:3)
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/better-auth/identity-cutover.integration.test.ts:60:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    code: '23503'
+  }
+FAIL lib\better-auth\rollback-window.integration.test.ts
+(node:32880) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/better-auth/rollback-window.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ cutover freeze preserves login/RLS/sign-out while blocking rollback-breaking auth mutations (1977.4149ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2401.1361
+
+✖ failing tests:
+
+test at lib\better-auth\rollback-window.integration.test.ts:19:1
+✖ cutover freeze preserves login/RLS/sign-out while blocking rollback-breaking auth mutations (1977.4149ms)
+  error: database "exam_generator_auth_rollback_2724_test" does not exist
+      at C:\Users\USER\Documents\exam-generator-client1\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async PostgresDriver.acquireConnection (file:///C:/Users/USER/Documents/exam-generator-client1/node_modules/kysely/dist/dialect/postgres/postgres-driver.js:21:24)
+      at async RuntimeDriver.acquireConnection (file:///C:/Users/USER/Documents/exam-generator-client1/node_modules/kysely/dist/driver/runtime-driver.js:54:28)
+      at async DefaultConnectionProvider.provideConnection (file:///C:/Users/USER/Documents/exam-generator-client1/node_modules/kysely/dist/driver/default-connection-provider.js:8:28)
+      at async file:///C:/Users/USER/Documents/exam-generator-client1/node_modules/@better-auth/core/dist/context/transaction.mjs:63:13
+      at async file:///C:/Users/USER/Documents/exam-generator-client1/node_modules/@better-auth/core/dist/api/index.mjs:56:11
+      at async internalHandler (file:///C:/Users/USER/Documents/exam-generator-client1/node_modules/better-call/dist/endpoint.mjs:29:20)
+      at async file:///C:/Users/USER/Documents/exam-generator-client1/node_modules/better-auth/dist/api/dispatch.mjs:228:18
+      at async TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/better-auth/rollback-window.integration.test.ts:58:20) {
+    length: 124,
+    severity: 'FATAL',
+    code: '3D000',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postinit.c',
+    line: '1034',
+    routine: 'InitPostgres'
+  }
+FAIL lib\better-auth\traffic-cutover.integration.test.ts
+(node:38272) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/USER/Documents/exam-generator-client1/lib/better-auth/traffic-cutover.integration.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\USER\Documents\exam-generator-client1\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ post-cutover Better Auth HTTP handler authenticates a teacher and revokes the database session (266.1406ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 747.314
+
+✖ failing tests:
+
+test at lib\better-auth\traffic-cutover.integration.test.ts:18:1
+✖ post-cutover Better Auth HTTP handler authenticates a teacher and revokes the database session (266.1406ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///C:/Users/USER/Documents/exam-generator-client1/lib/better-auth/traffic-cutover.integration.test.ts:45:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+{
+  "database": "exam_generator_test",
+  "files": 40,
+  "passedFiles": 34,
+  "failedFiles": 6,
+  "blockedFiles": 0,
+  "tests": 40,
+  "passed": 32,
+  "failed": 6,
+  "blocked": 0,
+  "skipped": 2,
+  "failedFileNames": [
+    "lib/better-auth/application-bridge.integration.test.ts",
+    "lib/better-auth/auth-import.integration.test.ts",
+    "lib/better-auth/finalization.integration.test.ts",
+    "lib/better-auth/identity-cutover.integration.test.ts",
+    "lib/better-auth/rollback-window.integration.test.ts",
+    "lib/better-auth/traffic-cutover.integration.test.ts"
+  ],
+  "blockedFileNames": []
+}

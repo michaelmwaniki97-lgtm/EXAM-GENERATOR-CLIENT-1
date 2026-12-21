@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "educationSystem": "CBC",
+  "grade": "Grade 10",
+  "subject": "Biology",
+  "verificationStatus": "hierarchy_verified_not_imported",
+  "applicationStatus": "provisional_seed_preserved",
+  "outcomeStatus": "source_required",
+  "source": {
+    "authority": "Kenya Institute of Curriculum Development",
+    "title": "Biology Grade 10 - July 2025.pdf",
+    "version": "July 2025",
+    "officialLandingPage": "https://kicd.ac.ke/cbc-materials/curriculum-designs/grade-ten/",
+    "officialDocument": "https://drive.google.com/file/d/146apd-v5RRjkag1oqn214pPStKsSIanK/preview"
+  },
+  "strands": [
+    {
+      "order": 1,
+      "code": "1.0",
+      "name": "Cell Biology and Biodiversity",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "1.1",
+          "name": "Introduction to Biology"
+        },
+        {
+          "order": 2,
+          "code": "1.2",
+          "name": "Scientific Investigations in Biology"
+        },
+        {
+          "order": 3,
+          "code": "1.3",
+          "name": "Cell Structure and Specialization"
+        },
+        {
+          "order": 4,
+          "code": "1.4",
+          "name": "Chemicals of Life"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "code": "2.0",
+      "name": "Anatomy and Physiology of Plants",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "2.1",
+          "name": "Nutrition"
+        },
+        {
+          "order": 2,
+          "code": "2.2",
+          "name": "Transport"
+        },
+        {
+          "order": 3,
+          "code": "2.3",
+          "name": "Gaseous Exchange and Respiration"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "code": "3.0",
+      "name": "Anatomy and Physiology of Animals",
+      "subStrands": [
+        {
+          "order": 1,
+          "code": "3.1",
+          "name": "Nutrition"
+        },
+        {
+          "order": 2,
+          "code": "3.2",
+          "name": "Transport"
+        },
+        {
+          "order": 3,
+          "code": "3.3",
+          "name": "Gaseous Exchange and Respiration"
+        }
+      ]
+    }
+  ]
+}

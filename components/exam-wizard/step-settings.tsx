@@ -20,6 +20,10 @@ export function StepSettings({
       </div>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label htmlFor="paperTitle" className={labelClass}>Paper title (optional)</label>
+          <input id="paperTitle" className={inputClass} maxLength={120} value={data.paperTitle ?? ""} onChange={event => onChange({ paperTitle: event.target.value })} />
+        </div>
         <div>
           <label htmlFor="difficulty" className={labelClass}>
             Difficulty <span className="text-accent">*</span>
@@ -92,6 +96,10 @@ export function StepSettings({
           </p>
         </div>
       </div>
+      <label className="flex items-start gap-3 rounded-lg border border-border bg-card p-4 text-sm">
+        <input type="checkbox" checked={data.showSchoolBranding} onChange={(event) => onChange({ showSchoolBranding: event.target.checked })} />
+        <span><strong>Show school branding on this paper</strong><br/><span className="text-foreground/65">When saved branding exists, its current header is snapshotted for this exam. It never affects question generation.</span></span>
+      </label>
     </div>
   );
 }

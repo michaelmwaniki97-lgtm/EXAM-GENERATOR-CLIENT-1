@@ -1,0 +1,19 @@
+▲ Next.js 16.4.3 (webpack)
+- Environments: .env.local
+⚠ Warning: Next.js ignored package-lock.json in C:\Users\USER because it is outside the current Git repository (C:\Users\USER\Documents\exam-generator-client1).
+ To use this directory, set `outputFileTracingRoot` in your Next.js config.
+
+✓ Running next.config.ts took 159ms
+- Experiments (use with caution):
+  · cpus: 1
+  · proxyClientMaxBodySize: "70mb"
+  · serverActions
+  ⨯ useTypeScriptCli
+
+  Creating an optimized production build ...
+Failed to compile.
+
+Error: EPERM: operation not permitted, mkdir 'C:\Users\USER\Documents\exam-generator-client1\.next\types\app\admin\grades'
+
+
+> Build failed because of webpack errors

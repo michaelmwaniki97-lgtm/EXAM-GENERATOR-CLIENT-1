@@ -12,6 +12,7 @@ const adminNavItems: NavItem[] = [
   { label: "Curriculum", href: "/admin/curriculum", icon: "library" },
   { label: "Textbooks", href: "/admin/textbooks", icon: "book-open" },
   { label: "Settings", href: "/admin/settings", icon: "settings" },
+  { label: "Teacher support", href: "/admin/teacher-support", icon: "help" },
 ];
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
@@ -26,7 +27,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
 
   return (
     <DashboardLayout
-      appName="Exam Generator"
+      appName="Client1 / Administration"
       navItems={adminNavItems}
       userName={admin?.name ?? user.email ?? "Admin"}
       userSubtitle="Administrator"
